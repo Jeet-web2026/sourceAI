@@ -22,13 +22,6 @@ const CURSOR = [
 ];
 const CLICKS = [2, 5, 11, 14.1];
 
-const CHAPTERS = [
-    { label: "Upload", at: 0 },
-    { label: "Analyze", at: 3.8 },
-    { label: "Recall", at: 8 },
-    { label: "Discuss", at: 10 },
-];
-
 const CLAUSES = [
     { title: "1. Payment", text: "Invoices are payable within 45 days of receipt.", at: 5.8 },
     { title: "2. Renewal", text: "This agreement renews automatically every 12 months.", at: 6.6 },
