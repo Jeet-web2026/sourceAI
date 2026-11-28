@@ -45,10 +45,10 @@ export default function Navbar() {
                         </Link>
                     </nav>
                     <div className="flex items-center gap-3">
-                        <Button variant={"outline"} className={"p-4 rounded py-4.5 text-base"}>
+                        <Button variant={"outline"} className={"p-4 rounded-sm py-4.5 text-base"}>
                             Sign in
                         </Button>
-                        <Button className={"rounded p-4 py-4.5 text-base shadow"}>
+                        <Button className={"rounded-sm p-4 py-4.5 text-base shadow"}>
                             Try for free
                         </Button>
                     </div>

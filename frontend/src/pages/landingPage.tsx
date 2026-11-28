@@ -69,7 +69,7 @@ export default function LandingPage() {
                     {/* Actions */}
                     <div className="mt-[30px] flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
                         <Link to={"/"}>
-                            <Button size="lg" className="group h-[50px] px-5 text-[15px]">
+                            <Button size="lg" className="group h-[50px] px-5 text-[15px] rounded-sm">
                                 Upload your first document
                                 <ArrowRight
                                     className="size-4 transition-transform group-hover:translate-x-0.5"
@@ -121,9 +121,9 @@ export default function LandingPage() {
                                 whileHover={reduceMotion ? undefined : { y: -6, transition: { duration: 0.2 } }}
                                 viewport={{ once: true, amount: 0.3 }}
                                 transition={{ duration: 0.6, delay: i * 0.12 }}
-                                className="group flex flex-col rounded-2xl border bg-card p-7 text-card-foreground transition-shadow hover:shadow-lg"
+                                className="group flex flex-col rounded-sm border bg-card p-7 text-card-foreground transition-shadow hover:shadow-lg"
                             >
-                                <span className="grid size-10 place-items-center rounded-lg bg-muted transition-colors group-hover:bg-yellow-400 group-hover:text-black">
+                                <span className="grid size-10 place-items-center rounded-sm bg-muted transition-colors group-hover:bg-yellow-400 group-hover:text-black">
                                     <Icon className="size-5" aria-hidden="true" />
                                 </span>
                                 <h3 className="mt-5 font-serif text-2xl">{title}</h3>

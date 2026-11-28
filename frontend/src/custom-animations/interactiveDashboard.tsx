@@ -84,7 +84,7 @@ export function InteractiveDashboard() {
             <div className="mx-auto max-w-6xl">
                 <div
                     ref={wrapper}
-                    className="relative w-full overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-2xl"
+                    className="relative w-full overflow-hidden rounded-sm border bg-card text-card-foreground shadow-2xl"
                     style={{ aspectRatio: `${W} / ${H}` }}
                 >
                     <p className="sr-only">
@@ -112,7 +112,7 @@ export function InteractiveDashboard() {
 
                         {/* Library */}
                         <aside className="absolute bottom-0 left-0 top-12 w-[210px] border-r bg-muted/40">
-                            <div className="absolute left-3.5 top-3.5 flex h-9 w-[182px] items-center justify-center gap-2 rounded-lg bg-primary font-medium text-primary-foreground">
+                            <div className="absolute left-3.5 top-3.5 flex h-9 w-[182px] items-center justify-center gap-2 rounded-sm bg-primary font-medium text-primary-foreground">
                                 <Upload className="size-4" /> Upload document
                             </div>
 
@@ -124,7 +124,7 @@ export function InteractiveDashboard() {
                                             initial={{ opacity: 0, y: -12 }}
                                             animate={{ opacity: 1, y: 0 }}
                                             exit={{ opacity: 0 }}
-                                            className="rounded-lg border border-primary/40 bg-background p-2.5"
+                                            className="rounded-sm border border-primary/40 bg-background p-2.5"
                                         >
                                             <FileRow name="Vendor 2026.pdf" note={ready ? "New" : `${Math.round(progress * 100)}%`} />
                                             <div className="mt-2 h-1 rounded-full bg-muted">
@@ -143,7 +143,7 @@ export function InteractiveDashboard() {
                                         layout
                                         animate={{ scale: recalling ? [1, 1.04, 1] : 1 }}
                                         transition={{ duration: 0.9, delay: i * 0.3, repeat: recalling ? Infinity : 0 }}
-                                        className={`rounded-lg border p-2.5 transition-colors ${recalling ? "border-yellow-400 bg-yellow-400/15" : "bg-background"}`}
+                                        className={`rounded-sm border p-2.5 transition-colors ${recalling ? "border-yellow-400 bg-yellow-400/15" : "bg-background"}`}
                                     >
                                         <FileRow name={name} note={recalled && !recalling ? "Read" : ""} />
                                     </motion.div>
@@ -155,12 +155,12 @@ export function InteractiveDashboard() {
                         <main className="absolute bottom-0 left-[210px] top-12 w-[390px] border-r">
                             <p className="absolute left-4 top-[19px] font-medium">{uploaded ? "Agreement 2026" : "No document open"}</p>
                             <div
-                                className={`absolute left-[276px] top-[13px] flex h-[30px] w-[100px] items-center justify-center rounded-lg border font-medium transition-colors ${ready ? "bg-background" : "opacity-40"} ${scanning ? "border-yellow-400" : ""}`}
+                                className={`absolute left-[276px] top-[13px] flex h-[30px] w-[100px] items-center justify-center rounded-sm border font-medium transition-colors ${ready ? "bg-background" : "opacity-40"} ${scanning ? "border-yellow-400" : ""}`}
                             >
                                 Analyze
                             </div>
 
-                            <div className="absolute inset-x-4 bottom-4 top-14 overflow-hidden rounded-xl border bg-background p-4">
+                            <div className="absolute inset-x-4 bottom-4 top-14 overflow-hidden rounded-sm border bg-background p-4">
                                 {ready ? (
                                     <div className="space-y-5">
                                         {CLAUSES.map((clause) => (
@@ -168,7 +168,7 @@ export function InteractiveDashboard() {
                                                 <p className="mb-1.5 font-semibold">{clause.title}</p>
                                                 <p className="relative isolate leading-6">
                                                     <motion.span
-                                                        className="absolute -inset-x-1.5 -inset-y-0.5 -z-10 origin-left rounded bg-yellow-400/35"
+                                                        className="absolute -inset-x-1.5 -inset-y-0.5 -z-10 origin-left rounded-sm bg-yellow-400/35"
                                                         initial={false}
                                                         animate={{ scaleX: time >= clause.at ? 1 : 0 }}
                                                         transition={{ duration: 0.5 }}
@@ -176,8 +176,8 @@ export function InteractiveDashboard() {
                                                     {clause.text}
                                                 </p>
                                                 <div className="mt-2.5 space-y-2">
-                                                    <div className="h-2 rounded bg-muted" />
-                                                    <div className="h-2 w-4/5 rounded bg-muted" />
+                                                    <div className="h-2 rounded-sm bg-muted" />
+                                                    <div className="h-2 w-4/5 rounded-sm bg-muted" />
                                                 </div>
                                             </div>
                                         ))}
@@ -211,13 +211,13 @@ export function InteractiveDashboard() {
                                     <motion.div
                                         initial={{ opacity: 0, y: 16 }}
                                         animate={{ opacity: 1, y: 0 }}
-                                        className="ml-10 self-end rounded-2xl rounded-br-sm bg-primary px-3.5 py-2.5 text-primary-foreground"
+                                        className="ml-10 self-end rounded-sm rounded-br-sm bg-primary px-3.5 py-2.5 text-primary-foreground"
                                     >
                                         {QUESTION}
                                     </motion.div>
                                 )}
                                 {thinking && (
-                                    <div className="flex gap-1.5 self-start rounded-2xl bg-muted px-3.5 py-3">
+                                    <div className="flex gap-1.5 self-start rounded-sm bg-muted px-3.5 py-3">
                                         {[0, 1, 2].map((i) => (
                                             <motion.span
                                                 key={i}
@@ -229,7 +229,7 @@ export function InteractiveDashboard() {
                                     </div>
                                 )}
                                 {answer && (
-                                    <div className="mr-6 self-start rounded-2xl rounded-bl-sm bg-muted px-3.5 py-2.5 leading-5">
+                                    <div className="mr-6 self-start rounded-sm rounded-bl-sm bg-muted px-3.5 py-2.5 leading-5">
                                         {answer}
                                     </div>
                                 )}
@@ -251,14 +251,14 @@ export function InteractiveDashboard() {
                             </div>
 
                             <div
-                                className={`absolute left-3.5 top-[441px] flex h-[38px] w-[286px] items-center overflow-hidden whitespace-nowrap rounded-xl border bg-background px-3 ${time >= 11 && !asked ? "border-primary" : ""}`}
+                                className={`absolute left-3.5 top-[441px] flex h-[38px] w-[286px] items-center overflow-hidden whitespace-nowrap rounded-sm border bg-background px-3 ${time >= 11 && !asked ? "border-primary" : ""}`}
                             >
                                 {/* justify-end keeps the newest letters visible */}
                                 <span className={`flex w-full ${draft.length > 38 ? "justify-end" : ""}`}>
                                     {draft || <span className="text-muted-foreground">Ask a question…</span>}
                                 </span>
                             </div>
-                            <div className="absolute left-[308px] top-[441px] grid size-[38px] place-items-center rounded-xl bg-primary text-primary-foreground">
+                            <div className="absolute left-[308px] top-[441px] grid size-[38px] place-items-center rounded-sm bg-primary text-primary-foreground">
                                 <ArrowUp className="size-4" />
                             </div>
                         </div>
