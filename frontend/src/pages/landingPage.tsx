@@ -11,6 +11,7 @@ import { InteractiveDashboard } from "../custom-animations/interactiveDashboard"
 import { ProblemSolution } from "../custom-animations/problemSolution";
 import { UseCases } from "../custom-animations/useCases";
 import { TechPipeline } from "../custom-animations/dataPipeline";
+import { Pricing } from "../components/secondary/pricing";
 
 export default function LandingPage() {
     const features = [
@@ -155,6 +156,9 @@ export default function LandingPage() {
 
             {/* Tech pipeline */}
             <TechPipeline />
+
+            {/* Pricing */}
+            <Pricing />
 
         </GuestLayout>
     );
