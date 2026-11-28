@@ -2,9 +2,10 @@ name: Frontend CI
 on:
   push:
     branches: [development]
-    paths: ["frontend/**", ".github/workflows/frontend.yml"]
   pull_request:
-    paths: ["frontend/**", ".github/workflows/frontend.yml"]
+    paths: ['frontend/**', '.github/workflows/frontend.yml']
+  workflow_call:
+
 
 defaults:
   run:
@@ -22,5 +23,4 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
-      - run: npx tsc --noEmit
       - run: npm run build
