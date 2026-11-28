@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useAnimationFrame, useInView, useReducedMotion } from "motion/react";
-import { ArrowUp, Check, FileText, MousePointer2, Pause, Play, Sparkles, Upload } from "lucide-react";
+import { ArrowUp, Check, FileText, MousePointer2, Sparkles, Upload } from "lucide-react";
 
 // The stage has a fixed size and is scaled to fit, so cursor positions stay exact.
 const W = 960;
@@ -85,8 +85,6 @@ export function InteractiveDashboard() {
                     : recalling
                         ? "Reading 2 earlier documents…"
                         : "Analysis complete";
-
-    const chapter = [...CHAPTERS].reverse().find((c) => time >= c.at)?.label;
 
     return (
         <section className="px-4 py-16" aria-label="Product demo">
