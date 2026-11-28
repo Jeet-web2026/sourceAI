@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { motion, useInView, useReducedMotion } from "motion/react";
+import { motion, useInView, useReducedMotion, type MotionProps } from "motion/react";
 import Logo from "../header/logo";
 
 const DARK_TOKENS = `--ft-bg:#121311;--ft-surface:#1A1B18;--ft-ink:#F2F2EC;--ft-muted:#A3A39B;--ft-line:#2C2D29;--ft-accent:#6FCF73;--ft-danger:#F4A39F;--ft-danger-bg:#2B1715;`;
@@ -8,6 +8,16 @@ const TOKENS = `
 .dark .sf{${DARK_TOKENS}}
 @media (prefers-color-scheme: dark){:root:not(.light):not(.dark) .sf{${DARK_TOKENS}}}
 `;
+type Reduce = boolean | null;
+type LinkItem = string | { label: string; href: string };
+
+export type FooterColumn = { title: string; links: LinkItem[] };
+
+export type FooterProps = {
+    brand?: string;
+    columns?: FooterColumn[];
+    wordmarkColor?: string;
+};
 
 const C = {
     muted: "text-[color:var(--ft-muted)]",
@@ -16,14 +26,15 @@ const C = {
 };
 const FOCUS =
     "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--ft-ink)]";
-const EASE = [0.22, 1, 0.36, 1];
 
-const DEFAULT_COLUMNS = [
-    { title: "Product", links: ["Features", "Integrations", "Pricing", "Changelog"] },
-    { title: "Company", links: ["About", "Customers", "Press kit", "Careers"] },
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+const DEFAULT_COLUMNS: FooterColumn[] = [
+    { title: "Product", links: ["Integrations", "Changelog"] },
+    { title: "Company", links: ["About", "Customers"] },
 ];
 
-const reveal = (reduce, delay = 0) =>
+const reveal = (reduce: Reduce, delay = 0): MotionProps =>
     reduce
         ? {}
         : {
@@ -35,10 +46,12 @@ const reveal = (reduce, delay = 0) =>
 
 
 /* ---------- brand, link columns, bottom bar ---------- */
-const toLink = (l) =>
+const toLink = (l: LinkItem): { label: string; href: string } =>
     typeof l === "string" ? { label: l, href: `/${l.toLowerCase().replace(/\s+/g, "-")}` } : l;
 
-function LinksSection({ brand, columns, reduce }) {
+type LinksSectionProps = { brand: string; columns: FooterColumn[]; reduce: Reduce };
+
+function LinksSection({ brand, columns, reduce }: LinksSectionProps) {
     return (
         <div className={`border-t ${C.line}`}>
             <div className="mx-auto flex max-w-6xl flex-col gap-10 py-14 md:flex-row md:justify-between">
@@ -85,8 +98,10 @@ function LinksSection({ brand, columns, reduce }) {
 }
 
 /* ---------- oversized product name: full height, sits on the bottom edge ---------- */
-function Wordmark({ brand, color, reduce }) {
-    const wrapRef = useRef(null);
+type WordmarkProps = { brand: string; color: string; reduce: Reduce };
+
+function Wordmark({ brand, color, reduce }: WordmarkProps) {
+    const wrapRef = useRef<HTMLDivElement>(null);
     // Observe the (static) wrapper, not the moving svg: an element translated outside an
     // overflow-hidden parent never counts as visible, so it would never animate in.
     const inView = useInView(wrapRef, { once: true, amount: 0.25 });
@@ -121,7 +136,7 @@ export default function Footer({
     brand = "SourceSense",
     columns = DEFAULT_COLUMNS,
     wordmarkColor = "var(--ft-ink)",
-}) {
+}: FooterProps) {
     const reduce = useReducedMotion();
 
     return (
