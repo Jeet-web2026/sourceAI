@@ -98,7 +98,7 @@ export default function LandingPage() {
             <InteractiveDashboard />
 
             {/* Short feature section */}
-            <section className="w-full px-6 py-20">
+            <section className="w-full px-6 pt-20 pb-10">
                 <div className="mx-auto max-w-6xl">
                     {/* Heading and intro */}
                     <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">

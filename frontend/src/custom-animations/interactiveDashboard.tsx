@@ -80,7 +80,7 @@ export function InteractiveDashboard() {
                         : "Analysis complete";
 
     return (
-        <section className="px-4 py-16" aria-label="Product demo">
+        <section className="px-4 pt-16 pb-10" aria-label="Product demo">
             <div className="mx-auto max-w-6xl">
                 <div
                     ref={wrapper}
