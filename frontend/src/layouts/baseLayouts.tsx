@@ -1,5 +1,5 @@
 import { Outlet } from "react-router";
-import { CursorDot } from "../custom-animations/CursorDot";
+import { CursorDot } from "../custom-animations/cursorDot";
 
 export default function BaseLayout() {
     return (
