@@ -21,6 +21,8 @@ const flows = {
 
 type Flow = keyof typeof flows;
 
+const ease = [0.22, 1, 0.36, 1] as const;
+
 export function TechPipeline() {
     const reduceMotion = useReducedMotion();
     const ref = useRef<HTMLElement>(null);
@@ -29,10 +31,10 @@ export function TechPipeline() {
     const [flow, setFlow] = useState<Flow>("Indexing");
     const [step, setStep] = useState(0);
     const [autoplay, setAutoplay] = useState(true);
+    const [hovered, setHovered] = useState(false);
 
     const steps = flows[flow];
-    const active = steps[step];
-    const running = autoplay && inView && !reduceMotion;
+    const running = autoplay && inView && !hovered && !reduceMotion;
 
     // Walk through each stage, then switch to the other flow
     useEffect(() => {
@@ -44,7 +46,7 @@ export function TechPipeline() {
                 setFlow(flow === "Indexing" ? "Answering" : "Indexing");
                 setStep(0);
             }
-        }, 2400);
+        }, 2800);
         return () => clearTimeout(timer);
     }, [running, step, steps.length, flow]);
 
@@ -91,18 +93,28 @@ export function TechPipeline() {
                         )}
                     </div>
 
-                    <div className="mt-5 rounded-sm border bg-card p-6 text-card-foreground sm:p-8">
+                    <div
+                        className="mt-5 min-h-[420px] rounded-sm border bg-card p-6 text-card-foreground sm:p-8"
+                        onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
+                        onPointerLeave={() => setHovered(false)}
+                    >
                         {/* Pipeline: a row on desktop, a column on mobile */}
                         <div className="flex flex-col items-center md:flex-row">
                             {steps.map(({ icon: Icon, name }, i) => (
-                                <Fragment key={`${flow}-${name}`}>
+                                // keyed by position, so switching flows updates the nodes without remounting them
+                                <Fragment key={i}>
                                     {i > 0 && (
-                                        <div className={`relative h-8 w-0.5 transition-colors md:h-0.5 md:w-auto md:flex-1 ${i <= step ? "bg-yellow-400" : "bg-muted"}`} aria-hidden="true">
+                                        <div className="relative h-8 w-0.5 bg-muted md:h-0.5 md:w-auto md:flex-1" aria-hidden="true">
+                                            <span
+                                                className={`absolute inset-0 origin-top bg-yellow-400 transition-transform duration-700 ease-in-out motion-reduce:transition-none md:origin-left ${i <= step ? "scale-100" : "scale-y-0 md:scale-x-0 md:scale-y-100"}`}
+                                            />
                                             {i === step && !reduceMotion && (
                                                 <motion.span
+                                                    key={`${flow}-${step}`}
                                                     className="absolute -ml-[3px] -mt-[3px] size-2 rounded-sm bg-yellow-400"
-                                                    animate={{ left: ["0%", "100%"], top: ["0%", "100%"] }}
-                                                    transition={{ duration: 0.9, repeat: Infinity, ease: "linear" }}
+                                                    initial={{ left: "0%", top: "0%", opacity: 0 }}
+                                                    animate={{ left: "100%", top: "100%", opacity: [0, 1, 1, 0] }}
+                                                    transition={{ duration: 0.7, ease: "easeInOut" }}
                                                 />
                                             )}
                                         </div>
@@ -111,35 +123,57 @@ export function TechPipeline() {
                                         type="button"
                                         onClick={() => inspect(flow, i)}
                                         aria-current={i === step ? "step" : undefined}
-                                        initial={{ opacity: 0, y: 12 }}
-                                        animate={{ opacity: 1, y: 0, scale: i === step ? 1.08 : 1 }}
+                                        initial={false}
+                                        animate={{ scale: i === step ? 1.08 : 1 }}
                                         whileHover={{ y: -4 }}
-                                        transition={{ delay: i * 0.05 }}
-                                        className={`flex w-28 shrink-0 flex-col items-center gap-2 rounded-sm border p-4 text-sm font-medium transition-colors ${i === step ? "border-yellow-400 bg-primary text-primary-foreground shadow-lg" : "bg-background hover:border-yellow-400"}`}
+                                        whileTap={{ scale: 0.97 }}
+                                        transition={{ type: "spring", stiffness: 260, damping: 24 }}
+                                        className={`flex w-28 shrink-0 flex-col items-center rounded-sm border p-4 text-sm font-medium transition-[color,background-color,border-color,box-shadow] duration-500 ${i === step ? "border-yellow-400 bg-primary text-primary-foreground shadow-lg" : "bg-background hover:border-yellow-400"}`}
                                     >
-                                        <Icon className="size-5" aria-hidden="true" />
-                                        {name}
+                                        <motion.span
+                                            key={`${flow}-${name}`}
+                                            initial={{ opacity: 0, y: 6 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={{ duration: 0.4, delay: i * 0.04, ease }}
+                                            className="flex flex-col items-center gap-2"
+                                        >
+                                            <Icon className="size-5" aria-hidden="true" />
+                                            {name}
+                                        </motion.span>
                                     </motion.button>
                                 </Fragment>
                             ))}
                         </div>
 
-                        {/* Inspector */}
-                        <motion.div
-                            key={`${flow}-${step}`}
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className="mt-8 grid gap-6 border-t pt-8 md:grid-cols-2"
-                        >
-                            <div>
-                                <p className="font-mono text-xs text-muted-foreground">Step {step + 1} of {steps.length}</p>
-                                <h3 className="mt-2 font-serif text-2xl">{active.name}</h3>
-                                <p className="mt-2 leading-7 text-muted-foreground">{active.text}</p>
-                            </div>
-                            <pre className="min-h-36 overflow-x-auto rounded-sm bg-neutral-950 p-5 font-mono text-xs leading-6 text-green-300">
-                                {JSON.stringify(active.sample, null, 2)}
-                            </pre>
-                        </motion.div>
+                        {/* Inspector: all panels share one grid cell and cross-fade, so the height never jumps */}
+                        <div className="mt-8 grid border-t pt-8">
+                            {(Object.keys(flows) as Flow[]).flatMap((name) =>
+                                flows[name].map((item, i) => {
+                                    const shown = name === flow && i === step;
+                                    return (
+                                        <motion.div
+                                            key={`${name}-${item.name}`}
+                                            initial={false}
+                                            animate={shown
+                                                ? { opacity: 1, y: 0, visibility: "visible" }
+                                                : { opacity: 0, y: 8, transitionEnd: { visibility: "hidden" } }}
+                                            transition={{ duration: shown ? 0.45 : 0.2, delay: shown ? 0.15 : 0, ease }}
+                                            aria-hidden={!shown}
+                                            className="col-start-1 row-start-1 grid min-w-0 gap-6 md:grid-cols-2"
+                                        >
+                                            <div>
+                                                <p className="font-mono text-xs text-muted-foreground">Step {i + 1} of {flows[name].length}</p>
+                                                <h3 className="mt-2 font-serif text-2xl">{item.name}</h3>
+                                                <p className="mt-2 leading-7 text-muted-foreground">{item.text}</p>
+                                            </div>
+                                            <pre className="min-h-48 min-w-0 overflow-x-auto rounded-sm bg-neutral-950 p-5 font-mono text-xs leading-6 text-green-300">
+                                                {JSON.stringify(item.sample, null, 2)}
+                                            </pre>
+                                        </motion.div>
+                                    );
+                                }),
+                            )}
+                        </div>
                     </div>
                 </div>
             </section>
