@@ -12,7 +12,7 @@ export default function Navbar() {
                 >
                     Skip to content
                 </a>
-                <div className="flex justify-between items-center max-w-7xl mx-auto py-5">
+                <div className="flex justify-between items-center max-w-6xl mx-auto py-5">
                     <div>
                         <Link to={"/"}>
                             <Logo />
