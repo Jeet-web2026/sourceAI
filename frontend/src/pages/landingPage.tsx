@@ -6,12 +6,14 @@ import { Badge } from "../components/ui/badge";
 import { Link } from "react-router";
 import { Typewriter } from "../custom-animations/typeWriter";
 import { RevealText } from "../custom-animations/reveal-text";
+import { InteractiveDashboard } from "../custom-animations/interactiveDashboard";
 
 export default function LandingPage() {
     return (
         <GuestLayout>
-            <section className="border-t bg-[#fafaf73d] px-6 pb-14 pt-[70px] text-center">
-                <div className="mx-auto flex max-w-5xl flex-col items-center">
+            {/* Hero Section */}
+            <section className="border-t bg-[#fafaf73d] px-6 min-h-[600px] w-full flex justify-center items-center  text-center">
+                <div className="mx-auto flex max-w-5xl flex-col items-center pt-25">
                     {/* Badge */}
                     <Badge
                         variant="outline"
@@ -67,6 +69,9 @@ export default function LandingPage() {
                     </p>
                 </div>
             </section>
+
+            {/* Interactive Dashboard Section */}
+            <InteractiveDashboard />
         </GuestLayout>
     );
 }
