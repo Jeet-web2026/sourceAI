@@ -32,7 +32,7 @@ const items = [
     },
 ];
 
-const card = "flex min-h-24 w-full items-start gap-3.5 rounded-xl border bg-card p-4 text-left text-card-foreground transition-colors";
+const card = "flex min-h-24 w-full items-start gap-3.5 rounded-sm border bg-card p-4 text-left text-card-foreground transition-colors";
 
 export function ProblemSolution() {
     const [solved, setSolved] = useState<number[]>([]);

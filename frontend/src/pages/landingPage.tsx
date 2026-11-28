@@ -9,6 +9,7 @@ import { Typewriter } from "../custom-animations/typeWriter";
 import { RevealText } from "../custom-animations/reveal-text";
 import { InteractiveDashboard } from "../custom-animations/interactiveDashboard";
 import { ProblemSolution } from "../custom-animations/problemSolution";
+import { UseCases } from "../custom-animations/useCases";
 
 export default function LandingPage() {
     const features = [
@@ -147,6 +148,9 @@ export default function LandingPage() {
 
             {/* Which are those problem and what is get solved */}
             <ProblemSolution />
+
+            {/* Use cases */}
+            <UseCases />
         </GuestLayout>
     );
 }
