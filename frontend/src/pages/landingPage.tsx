@@ -8,6 +8,7 @@ import { Link } from "react-router";
 import { Typewriter } from "../custom-animations/typeWriter";
 import { RevealText } from "../custom-animations/reveal-text";
 import { InteractiveDashboard } from "../custom-animations/interactiveDashboard";
+import { ProblemSolution } from "../custom-animations/problemSolution";
 
 export default function LandingPage() {
     const features = [
@@ -143,6 +144,9 @@ export default function LandingPage() {
                     </div>
                 </div>
             </section>
+
+            {/* Which are those problem and what is get solved */}
+            <ProblemSolution />
         </GuestLayout>
     );
 }
