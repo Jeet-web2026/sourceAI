@@ -1,4 +1,5 @@
-import { ArrowRight, Play } from "lucide-react";
+import { ArrowRight, FileSearch, Play, ShieldAlert, History as HistoryIcon } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 
 import GuestLayout from "../layouts/guestLayout";
 import { Button } from "../components/ui/button";
@@ -9,6 +10,28 @@ import { RevealText } from "../custom-animations/reveal-text";
 import { InteractiveDashboard } from "../custom-animations/interactiveDashboard";
 
 export default function LandingPage() {
+    const features = [
+        {
+            icon: FileSearch,
+            title: "Answers with sources",
+            text: "Ask in plain English and get a reply drawn from your own files, with the passages behind it so you can check every claim.",
+            action: "Try a question",
+        },
+        {
+            icon: HistoryIcon,
+            title: "Remembers past files",
+            text: "Each new upload can be read against earlier documents, so changes in terms, dates and wording are easier to spot.",
+            action: "See comparison",
+        },
+        {
+            icon: ShieldAlert,
+            title: "Flags what needs review",
+            text: "The analysis highlights clauses that look risky or conflict with your policies, ready for you to discuss and decide.",
+            action: "View insights",
+        },
+    ];
+
+    const reduceMotion = useReducedMotion();
     return (
         <GuestLayout>
             {/* Hero Section */}
@@ -46,7 +69,7 @@ export default function LandingPage() {
                     {/* Actions */}
                     <div className="mt-[30px] flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
                         <Link to={"/"}>
-                            <Button size="lg" className="group h-[50px] px-5 text-[15px]">
+                            <Button size="lg" className="group h-[50px] px-5 text-[15px] rounded-sm">
                                 Upload your first document
                                 <ArrowRight
                                     className="size-4 transition-transform group-hover:translate-x-0.5"
@@ -72,6 +95,54 @@ export default function LandingPage() {
 
             {/* Interactive Dashboard Section */}
             <InteractiveDashboard />
+
+            {/* Short feature section */}
+            <section className="w-full px-6 py-20">
+                <div className="mx-auto max-w-6xl">
+                    {/* Heading and intro */}
+                    <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+                        <h2 className="max-w-xl font-serif text-4xl font-normal leading-[1.1] tracking-tight text-foreground sm:text-5xl">
+                            Less time reading.
+                            <em className="block text-muted-foreground">More time deciding.</em>
+                        </h2>
+                        <p className="max-w-sm leading-7 text-muted-foreground">
+                            Important details hide in long documents and old folders. Our AI
+                            reads, connects and explains them in one place.
+                        </p>
+                    </div>
+
+                    {/* Feature cards */}
+                    <div className="mt-14 grid gap-5 md:grid-cols-3">
+                        {features.map(({ icon: Icon, title, text, action }, i) => (
+                            <motion.article
+                                key={title}
+                                initial={reduceMotion ? false : { opacity: 0, y: 32 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                whileHover={reduceMotion ? undefined : { y: -6, transition: { duration: 0.2 } }}
+                                viewport={{ once: true, amount: 0.3 }}
+                                transition={{ duration: 0.6, delay: i * 0.12 }}
+                                className="group flex flex-col rounded-sm border bg-card p-7 text-card-foreground transition-shadow hover:shadow-lg"
+                            >
+                                <span className="grid size-10 place-items-center rounded-sm bg-muted transition-colors group-hover:bg-yellow-400 group-hover:text-black">
+                                    <Icon className="size-5" aria-hidden="true" />
+                                </span>
+                                <h3 className="mt-5 font-serif text-2xl">{title}</h3>
+                                <p className="mt-3 text-[15px] leading-6 text-muted-foreground">{text}</p>
+                                <a
+                                    href="#how-it-works"
+                                    className="mt-auto inline-flex items-center gap-2 pt-7 text-sm font-medium"
+                                >
+                                    {action}
+                                    <ArrowRight
+                                        className="size-4 transition-transform group-hover:translate-x-1"
+                                        aria-hidden="true"
+                                    />
+                                </a>
+                            </motion.article>
+                        ))}
+                    </div>
+                </div>
+            </section>
         </GuestLayout>
     );
 }
