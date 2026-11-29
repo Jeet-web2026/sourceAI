@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { Button } from "../../ui/button";
 import Logo from "./logo";
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "../../ui/sheet";
+import { Sheet, SheetClose, SheetContent, SheetFooter, SheetTrigger } from "../../ui/sheet";
 import { motion } from "motion/react";
 import { useState } from "react";
 
@@ -57,28 +57,11 @@ export default function Navbar() {
                         </Button>
                         <Sheet open={open} onOpenChange={setOpen}>
                             <SheetTrigger render={
-                                <Button variant={"outline"} aria-label="Open menu" className={"rounded-sm p-3 py-4.5 text-base bg-yellow-400 border border-yellow-400 lg:hidden flex"}>
+                                <Button variant={"outline"} aria-label="Open menu" className={`rounded-sm p-3 py-4.5 text-base  border border-yellow-400 lg:hidden flex`}>
                                     <i className={`${open ? "ri-close-line" : "ri-menu-3-fill"} text-lg`} aria-hidden="true"></i>
                                 </Button>
                             } />
-                            <SheetContent showCloseButton={false}>
-                                {/* X button, placed over the hamburger */}
-                                <SheetClose render={
-                                    <Button variant={"outline"} aria-label="Close menu" className={"absolute top-5 right-5 rounded-sm p-3 py-4.5 text-base bg-yellow-400 border border-yellow-400 flex"}>
-                                        <motion.i
-                                            className="ri-close-line text-lg"
-                                            aria-hidden="true"
-                                            initial={{ rotate: -90, opacity: 0 }}
-                                            animate={{ rotate: 0, opacity: 1 }}
-                                            transition={{ duration: 0.3, delay: 0.1 }}
-                                        />
-                                    </Button>
-                                } />
-
-                                <SheetHeader className="pt-5 pr-20">
-                                    <SheetTitle>Menu</SheetTitle>
-                                    <SheetDescription>Explore the product or sign in.</SheetDescription>
-                                </SheetHeader>
+                            <SheetContent showCloseButton={false} className={"pt-18 data-[side=right]:w-full data-[side=right]:sm:max-w-none"}>
 
                                 <nav className="flex flex-1 flex-col overflow-y-auto px-4 pt-4">
                                     {[
