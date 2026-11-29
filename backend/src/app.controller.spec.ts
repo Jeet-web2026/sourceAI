@@ -14,9 +14,17 @@ describe('AppController', () => {
     appController = app.get<AppController>(AppController);
   });
 
-  describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
+  describe('health', () => {
+    it('should return health details', () => {
+      const response = appController.getHealthDetails();
+
+      expect(response).toMatchObject({
+        success: true,
+        statusCode: 200,
+        message: 'Health is ok',
+        data: { health: 'OK' },
+        errors: null,
+      });
     });
   });
 });
