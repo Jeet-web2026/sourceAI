@@ -2,8 +2,7 @@ import { Link } from "react-router";
 import { Button } from "../../ui/button";
 import Logo from "./logo";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "../../ui/sheet";
-import { Label } from "../../ui/label";
-import { Input } from "../../ui/input";
+import { motion } from "motion/react";
 
 export default function Navbar() {
     return (
@@ -62,24 +61,39 @@ export default function Navbar() {
                             } />
                             <SheetContent>
                                 <SheetHeader>
-                                    <SheetTitle>Edit profile</SheetTitle>
-                                    <SheetDescription>
-                                        Make changes to your profile here. Click save when you&apos;re done.
-                                    </SheetDescription>
+                                    <SheetTitle>Menu</SheetTitle>
+                                    <SheetDescription>Explore the product or sign in.</SheetDescription>
                                 </SheetHeader>
-                                <div className="grid flex-1 auto-rows-min gap-6 px-4">
-                                    <div className="grid gap-3">
-                                        <Label htmlFor="sheet-demo-name">Name</Label>
-                                        <Input id="sheet-demo-name" defaultValue="Pedro Duarte" />
-                                    </div>
-                                    <div className="grid gap-3">
-                                        <Label htmlFor="sheet-demo-username">Username</Label>
-                                        <Input id="sheet-demo-username" defaultValue="@peduarte" />
-                                    </div>
-                                </div>
+
+                                <nav className="grid flex-1 auto-rows-min grid-cols-2 gap-3 px-4">
+                                    {[
+                                        { to: "/features", label: "Features" },
+                                        { to: "/how-it-works", label: "How it works" },
+                                        { to: "/problem-to-solve", label: "What problem it solves" },
+                                        { to: "/pricing", label: "Pricing" },
+                                    ].map((link, i) => (
+                                        <motion.div
+                                            key={link.to}
+                                            initial={{ opacity: 0, x: 40 }}
+                                            animate={{ opacity: 1, x: 0 }}
+                                            transition={{ delay: 0.15 + i * 0.08 }}
+                                        >
+                                            <SheetClose
+                                                nativeButton={false}
+                                                render={<Link to={link.to} />}
+                                                className="flex h-full min-h-24 items-end rounded-sm border p-4 text-base font-medium hover:border-yellow-400 hover:text-yellow-700"
+                                            >
+                                                {link.label}
+                                            </SheetClose>
+                                        </motion.div>
+                                    ))}
+                                </nav>
+
                                 <SheetFooter>
-                                    <Button type="submit">Save changes</Button>
-                                    <SheetClose render={<Button variant="outline">Close</Button>} />
+                                    <Button className="rounded-sm py-4.5 text-base">Sign in</Button>
+                                    <SheetClose render={<Button variant="outline" className="rounded-sm py-4.5 text-base" />}>
+                                        Close
+                                    </SheetClose>
                                 </SheetFooter>
                             </SheetContent>
                         </Sheet>
