@@ -1,7 +1,6 @@
 import { Link } from "react-router";
 import { Button } from "../../ui/button";
 import Logo from "./logo";
-import { LockKeyholeIcon } from "lucide-react";
 
 export default function Navbar() {
     return (
