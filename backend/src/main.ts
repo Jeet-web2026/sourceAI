@@ -1,4 +1,4 @@
-import { HttpAdapterHost, NestFactory } from '@nestjs/core';
+import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -8,7 +8,6 @@ import { AllExceptionsFilter } from './common/exceptions/globalHttp.exception';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const config = app.get(ConfigService);
-  const httpAdapterHost = app.get(HttpAdapterHost);
 
   app.enableVersioning({
     type: VersioningType.URI,
