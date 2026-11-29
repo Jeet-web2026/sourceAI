@@ -86,7 +86,7 @@ function LinksSection({ brand, columns, reduce }: LinksSectionProps) {
             </div>
 
             <div className={`border-t ${C.line}`}>
-                <div className={`mx-auto flex max-w-6xl flex-col gap-2 px-6 py-6 text-sm ${C.muted} sm:flex-row sm:items-center sm:justify-between`}>
+                <div className={`mx-auto flex max-w-6xl flex-col gap-2 py-6 text-sm ${C.muted} sm:flex-row sm:items-center sm:justify-between`}>
                     <p>© {new Date().getFullYear()} {brand}. All rights reserved.</p>
                     <a href="/status" className={`underline-offset-4 hover:text-[color:var(--ft-ink)] hover:underline ${FOCUS}`}>
                         System status
@@ -111,7 +111,7 @@ function Wordmark({ brand, color, reduce }: WordmarkProps) {
             <motion.svg
                 viewBox="0 0 1000 100"
                 preserveAspectRatio="xMidYMax meet"
-                className="block w-full select-none px-6"
+                className="block w-full select-none"
                 initial={reduce ? false : { y: "100%" }}
                 animate={{ y: reduce || inView ? "0%" : "100%" }}
                 transition={{ duration: 1, ease: EASE }}
@@ -122,7 +122,7 @@ function Wordmark({ brand, color, reduce }: WordmarkProps) {
                     textLength="1000"
                     lengthAdjust="spacingAndGlyphs"
                     fill={color}
-                    style={{ fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: 128, letterSpacing: "-0.04em" }}
+                    style={{  fontWeight: 600, fontSize: 128, letterSpacing: "-0.04em" }}
                 >
                     {brand}
                 </text>
@@ -133,7 +133,7 @@ function Wordmark({ brand, color, reduce }: WordmarkProps) {
 
 /* ---------- footer ---------- */
 export default function Footer({
-    brand = "SourceSense",
+    brand = "SOURCESENSE",
     columns = DEFAULT_COLUMNS,
     wordmarkColor = "var(--ft-ink)",
 }: FooterProps) {
