@@ -8,41 +8,30 @@ import {
 import { Response } from 'express';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-
-export interface ApiResponse<T> {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: T | null;
-  timestamp: string;
-}
+import { ApiResponseDto } from '../dto/api-response.dto';
 
 @Injectable()
-export class GlobalResponseHandler<T> implements NestInterceptor<
-  T,
-  ApiResponse<T> | StreamableFile
-> {
+export class GlobalResponseHandler implements NestInterceptor {
   intercept(
     context: ExecutionContext,
-    next: CallHandler<T>,
-  ): Observable<ApiResponse<T> | StreamableFile> {
+    next: CallHandler,
+  ): Observable<ApiResponseDto | StreamableFile> {
     const response = context.switchToHttp().getResponse<Response>();
 
     return next.handle().pipe(
-      map((data) => {
-        if (data instanceof StreamableFile) return data;
+      map((result: unknown) => {
+        if (result instanceof StreamableFile) return result;
 
-        const responsestatusCode = response.statusCode;
-        const success =
-          responsestatusCode >= 200 && responsestatusCode < 400;
+        if (result instanceof ApiResponseDto) {
+          result.statusCode = response.statusCode;
+          return result;
+        }
 
-        return {
-          success,
-          statusCode: responsestatusCode,
-          message: 'Request successful',
-          data: data ?? null,
-          timestamp: new Date().toISOString(),
-        };
+        return ApiResponseDto.success(
+          result,
+          'Request successful',
+          response.statusCode,
+        );
       }),
     );
   }

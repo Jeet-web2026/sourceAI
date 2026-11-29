@@ -1,5 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { AppService } from './app.service';
+import { ApiResponseDto } from './common/dto/api-response.dto';
 
 @Controller()
 export class AppController {
@@ -7,6 +8,7 @@ export class AppController {
 
   @Get("/health")
   getHealthDetails(): Object {
-    return this.appService.getHealthDetails();
+    const response = this.appService.getHealthDetails();
+    return ApiResponseDto.success(response, "Health is ok");
   }
 }

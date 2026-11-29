@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
+import { Request, Response } from 'express';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -15,47 +16,42 @@ export class AllExceptionsFilter implements ExceptionFilter {
   constructor(private readonly httpAdapterHost: HttpAdapterHost) {}
 
   catch(exception: unknown, host: ArgumentsHost): void {
-    const { httpAdapter } = this.httpAdapterHost;
     const ctx = host.switchToHttp();
-    const request = ctx.getRequest();
+    const response = ctx.getResponse<Response>();
+    const request = ctx.getRequest<Request>();
 
-    const isHttp = exception instanceof HttpException;
-    const status = isHttp
-      ? exception.getStatus()
-      : HttpStatus.INTERNAL_SERVER_ERROR;
+    let statusCode = HttpStatus.INTERNAL_SERVER_ERROR;
+    let message = 'Internal server error';
+    let errors: string[] | null = null;
 
-    let message: string | string[] = 'Internal server error';
-    let error = 'Internal Server Error';
+    if (exception instanceof HttpException) {
+      statusCode = exception.getStatus();
+      const body = exception.getResponse();
+      const detail =
+        typeof body === 'string'
+          ? body
+          : (body as { message?: string | string[] }).message;
 
-    if (isHttp) {
-      const res = exception.getResponse();
-      if (typeof res === 'string') {
-        message = res;
+      if (Array.isArray(detail)) {
+        message = 'Validation failed';
+        errors = detail;
       } else {
-        const body = res as Record<string, any>;
-        message = body.message ?? exception.message;
-        error = body.error ?? error;
+        message = detail ?? exception.message;
       }
-    }
-
-    if (status >= 500) {
+    } else {
       this.logger.error(
-        `${request.method} ${request.url} -> ${status}`,
         exception instanceof Error ? exception.stack : String(exception),
       );
-    } else {
-      this.logger.warn(`${request.method} ${request.url} -> ${status}`);
     }
 
-    const responseBody = {
+    response.status(statusCode).json({
       success: false,
-      statusCode: status,
-      error,
+      statusCode,
       message,
-      path: httpAdapter.getRequestUrl(request),
+      errors,
+      data: null,
+      path: request.url,
       timestamp: new Date().toISOString(),
-    };
-
-    httpAdapter.reply(ctx.getResponse(), responseBody, status);
+    });
   }
 }
