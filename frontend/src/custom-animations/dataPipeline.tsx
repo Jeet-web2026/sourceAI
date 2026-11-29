@@ -99,12 +99,12 @@ export function TechPipeline() {
                         onPointerLeave={() => setHovered(false)}
                     >
                         {/* Pipeline: a row on desktop, a column on mobile */}
-                        <div className="flex flex-col items-center md:flex-row">
+                        <div className="grid grid-cols-2 gap-3 md:flex md:items-center md:gap-0">
                             {steps.map(({ icon: Icon, name }, i) => (
                                 // keyed by position, so switching flows updates the nodes without remounting them
                                 <Fragment key={i}>
                                     {i > 0 && (
-                                        <div className="relative h-8 w-0.5 bg-muted md:h-0.5 md:w-auto md:flex-1" aria-hidden="true">
+                                        <div className="relative hidden h-0.5 flex-1 bg-muted md:block" aria-hidden="true">
                                             <span
                                                 className={`absolute inset-0 origin-top bg-yellow-400 transition-transform duration-700 ease-in-out motion-reduce:transition-none md:origin-left ${i <= step ? "scale-100" : "scale-y-0 md:scale-x-0 md:scale-y-100"}`}
                                             />
@@ -128,7 +128,7 @@ export function TechPipeline() {
                                         whileHover={{ y: -4 }}
                                         whileTap={{ scale: 0.97 }}
                                         transition={{ type: "spring", stiffness: 260, damping: 24 }}
-                                        className={`flex w-28 shrink-0 flex-col items-center rounded-sm border p-4 text-sm font-medium transition-[color,background-color,border-color,box-shadow] duration-500 ${i === step ? "border-yellow-400 bg-primary text-primary-foreground shadow-lg" : "bg-background hover:border-yellow-400"}`}
+                                        className={`flex w-full flex-col items-center rounded-sm border p-4 text-sm font-medium transition-[color,background-color,border-color,box-shadow] duration-500 last:col-span-2 md:w-28 md:shrink-0 ${i === step ? "border-yellow-400 bg-primary text-primary-foreground shadow-lg" : "bg-background hover:border-yellow-400"}`}
                                     >
                                         <motion.span
                                             key={`${flow}-${name}`}
