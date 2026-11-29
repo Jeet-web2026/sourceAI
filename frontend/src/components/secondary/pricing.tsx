@@ -52,7 +52,7 @@ export function Pricing() {
 
     return (
         <MotionConfig reducedMotion="user">
-            <section id="pricing" className="w-full scroll-mt-20 px-6 pb-20 pt-10">
+            <section id="pricing" className="w-full scroll-mt-20 px-6 md:pb-30 mb-20 md:pt-10">
                 <div className="mx-auto max-w-6xl">
                     <h2 className="text-center font-serif text-4xl tracking-tight text-foreground sm:text-5xl">
                         Simple plans. <em className="text-muted-foreground">Room to grow.</em>
