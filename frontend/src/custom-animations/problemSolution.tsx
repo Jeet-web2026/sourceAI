@@ -70,12 +70,12 @@ export function ProblemSolution() {
 
     return (
         <MotionConfig reducedMotion="user">
-            <section className="w-full px-6 py-20">
+            <section className="w-full px-6 md:py-20 pt-5">
                 <div className="mx-auto max-w-6xl">
-                    <h2 className="text-center font-serif text-4xl tracking-tight text-foreground sm:text-5xl">
+                    <h2 className="text-center font-serif text-4xl tracking-tight text-foreground sm:text-5xl text-left md:text-center">
                         From document chaos <em className="text-muted-foreground">to clear answers.</em>
                     </h2>
-                    <p className="mt-4 text-center text-muted-foreground">
+                    <p className="mt-4 md:text-center text-left text-muted-foreground">
                         Pick a problem, or press the arrow to solve them all.
                     </p>
 

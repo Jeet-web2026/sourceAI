@@ -40,7 +40,7 @@ export default function LandingPage() {
         <GuestLayout>
             {/* Hero Section */}
             <section className="border-t bg-[#fafaf73d] px-6 min-h-[600px] w-full flex justify-center items-center  text-center">
-                <div className="mx-auto flex max-w-5xl flex-col items-center pt-25">
+                <div className="mx-auto flex max-w-5xl flex-col items-center md:pt-25 pt-18">
                     {/* Badge */}
                     <Badge
                         variant="outline"
@@ -54,26 +54,27 @@ export default function LandingPage() {
                     </Badge>
 
                     {/* Heading */}
-                    <h1 className="mt-4 text-7xl font-normal leading-[1.05] tracking-tight text-foreground sm:text-7xl">
+                    <h1 className="mt-4 md:text-7xl font-normal leading-[1.05] tracking-tight text-4xl text-foreground sm:text-7xl">
                         <RevealText text="Ask your documents." />
-                        <RevealText
-                            text="Get answers with proof."
-                            delay={0.3}
-                            className="text-muted-foreground"
-                        />
+                        <span className="text-3xl md:text-7xl">
+                            <RevealText
+                                text="Get answers with proof."
+                                delay={0.3}
+                                className="text-muted-foreground"
+                            />
+                        </span>
                     </h1>
 
                     {/* Description */}
-                    <p className="mt-7 max-w-[800px] text-base leading-[29px] text-muted-foreground sm:text-lg">
-                        Upload contracts, reports, manuals or policies and ask questions in
-                        plain English. Our AI finds the relevant passages and answers from
-                        your own files, citing the source so you can verify it.
+                    <p className="mx-auto mt-5 max-w-[60ch] text-pretty text-left md:text-center px-2 md:text-base text-[15px] md:leading-7 text-muted-foreground sm:mt-7 sm:text-lg sm:leading-8">
+                        Upload contracts, reports, manuals or policies and ask questions in plain
+                        English. Get answers from your own files, with sources you can verify.
                     </p>
 
                     {/* Actions */}
                     <div className="mt-[30px] flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
-                        <Link to={"/"}>
-                            <Button size="lg" className="group h-[50px] px-5 text-[15px] rounded-sm">
+                        <Link to={"/"} className="w-full">
+                            <Button size="lg" className="group w-full h-[50px] px-5 text-[15px] rounded-sm">
                                 Upload your first document
                                 <ArrowRight
                                     className="size-4 transition-transform group-hover:translate-x-0.5"
@@ -91,7 +92,7 @@ export default function LandingPage() {
                     </div>
 
                     {/* Footnote */}
-                    <p className="mt-4 text-[13px] text-muted-foreground">
+                    <p className="mt-4 md:text-[13px] text-xs text-muted-foreground">
                         PDF, JPG and TXT · Source-cited answers · Chat with multiple files
                     </p>
                 </div>
@@ -101,7 +102,7 @@ export default function LandingPage() {
             <InteractiveDashboard />
 
             {/* Short feature section */}
-            <section className="w-full px-6 pt-20 pb-10">
+            <section className="w-full px-6 md:pt-20 pt-8 pb-10">
                 <div className="mx-auto max-w-6xl">
                     {/* Heading and intro */}
                     <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">

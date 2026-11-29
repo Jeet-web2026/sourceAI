@@ -54,7 +54,7 @@ type LinksSectionProps = { brand: string; columns: FooterColumn[]; reduce: Reduc
 function LinksSection({ brand, columns, reduce }: LinksSectionProps) {
     return (
         <div className={`border-t ${C.line}`}>
-            <div className="mx-auto flex max-w-6xl flex-col gap-10 py-14 md:flex-row md:justify-between">
+            <div className="mx-auto flex max-w-6xl flex-col gap-10 py-14 px-5 md:px-0 md:flex-row md:justify-between">
                 <motion.div {...reveal(reduce)} className="md:max-w-xs">
                     <a href="/" className={`inline-flex items-center gap-2.5 ${FOCUS}`}>
                         <Logo />

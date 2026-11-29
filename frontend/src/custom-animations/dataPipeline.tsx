@@ -59,7 +59,7 @@ export function TechPipeline() {
 
     return (
         <MotionConfig reducedMotion="user">
-            <section ref={ref} className="w-full px-6 pb-20 pt-10">
+            <section ref={ref} className="w-full px-6 md:pb-20 pb-15 md:pt-10">
                 <div className="mx-auto max-w-6xl">
                     <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Under the hood</p>
                     <h2 className="mt-3 font-serif text-4xl leading-[1.1] tracking-tight text-foreground sm:text-5xl">
