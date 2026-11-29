@@ -1,3 +1,5 @@
+import { HttpStatus } from '@nestjs/common';
+
 export class ApiResponseDto<T = unknown> {
   success!: boolean;
   statusCode!: number;
@@ -10,7 +12,11 @@ export class ApiResponseDto<T = unknown> {
     Object.assign(this, partial, { timestamp: new Date().toISOString() });
   }
 
-  static success<T>(data: T, message = 'Request successful', statusCode = 200) {
+  static success<T>(
+    data: T,
+    message = 'Request successful',
+    statusCode = HttpStatus.OK,
+  ) {
     return new ApiResponseDto<T>({
       success: true,
       statusCode,
@@ -22,7 +28,7 @@ export class ApiResponseDto<T = unknown> {
 
   static error(
     message: string,
-    statusCode = 500,
+    statusCode = HttpStatus.INTERNAL_SERVER_ERROR,
     errors: FieldErrors | null = null,
   ) {
     return new ApiResponseDto<null>({
