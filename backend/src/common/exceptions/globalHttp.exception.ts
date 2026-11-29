@@ -6,37 +6,35 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
-import { HttpAdapterHost } from '@nestjs/core';
-import { Request, Response } from 'express';
+import { Response } from 'express';
+import { ApiResponseDto, FieldErrors } from '../dto/api-response.dto';
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger(AllExceptionsFilter.name);
 
-  constructor(private readonly httpAdapterHost: HttpAdapterHost) {}
-
-  catch(exception: unknown, host: ArgumentsHost): void {
-    const ctx = host.switchToHttp();
-    const response = ctx.getResponse<Response>();
-    const request = ctx.getRequest<Request>();
+  catch(exception: unknown, host: ArgumentsHost) {
+    const response = host.switchToHttp().getResponse<Response>();
 
     let statusCode = HttpStatus.INTERNAL_SERVER_ERROR;
     let message = 'Internal server error';
-    let errors: string[] | null = null;
+    let errors: FieldErrors | null = null;
 
     if (exception instanceof HttpException) {
       statusCode = exception.getStatus();
       const body = exception.getResponse();
-      const detail =
-        typeof body === 'string'
-          ? body
-          : (body as { message?: string | string[] }).message;
 
-      if (Array.isArray(detail)) {
-        message = 'Validation failed';
-        errors = detail;
+      if (typeof body === 'string') {
+        message = body;
       } else {
-        message = detail ?? exception.message;
+        const detail = body as {
+          message?: string | string[];
+          errors?: FieldErrors;
+        };
+        message = Array.isArray(detail.message)
+          ? detail.message.join(', ')
+          : (detail.message ?? exception.message);
+        errors = detail.errors ?? null;
       }
     } else {
       this.logger.error(
@@ -44,14 +42,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
       );
     }
 
-    response.status(statusCode).json({
-      success: false,
-      statusCode,
-      message,
-      errors,
-      data: null,
-      path: request.url,
-      timestamp: new Date().toISOString(),
-    });
+    response
+      .status(statusCode)
+      .json(ApiResponseDto.error(message, statusCode, errors));
   }
 }

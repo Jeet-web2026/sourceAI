@@ -1,4 +1,4 @@
-import { Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post } from '@nestjs/common';
 import { SignInRequestDto } from '../dtos/signinRequest.dto';
 
 @Controller({
@@ -7,7 +7,7 @@ import { SignInRequestDto } from '../dtos/signinRequest.dto';
 })
 export class AuthController {
   @Post('/signin')
-  public signIn(signinRequest: SignInRequestDto) {}
+  public signIn(@Body() signinRequest: SignInRequestDto) {}
 
   @Post('/signup')
   public signUp() {}

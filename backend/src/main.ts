@@ -24,11 +24,12 @@ async function bootstrap() {
     new ValidationPipe({
       transform: true,
       forbidNonWhitelisted: true,
+      whitelist: true,
     }),
   );
 
   app.useGlobalInterceptors(new GlobalResponseHandler());
-  app.useGlobalFilters(new AllExceptionsFilter(httpAdapterHost));
+  app.useGlobalFilters(new AllExceptionsFilter());
 
   await app.listen(config.get<string>('PORT') ?? 3000);
 }

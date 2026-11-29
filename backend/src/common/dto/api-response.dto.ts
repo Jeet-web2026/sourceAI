@@ -3,7 +3,7 @@ export class ApiResponseDto<T = unknown> {
   statusCode!: number;
   message!: string;
   data!: T | null;
-  errors!: string[] | null;
+  errors!: FieldErrors | null;
   timestamp!: string;
 
   private constructor(partial: Partial<ApiResponseDto<T>>) {
@@ -23,7 +23,7 @@ export class ApiResponseDto<T = unknown> {
   static error(
     message: string,
     statusCode = 500,
-    errors: string[] | null = null,
+    errors: FieldErrors | null = null,
   ) {
     return new ApiResponseDto<null>({
       success: false,
@@ -34,3 +34,5 @@ export class ApiResponseDto<T = unknown> {
     });
   }
 }
+
+export type FieldErrors = Record<string, string[]>;
