@@ -57,7 +57,7 @@ export default function Navbar() {
                         </Button>
                         <Sheet open={open} onOpenChange={setOpen}>
                             <SheetTrigger render={
-                                <Button variant={"outline"} aria-label="Open menu" className={`rounded-sm p-3 py-4.5 text-base  border border-yellow-400 lg:hidden flex`}>
+                                <Button variant={"outline"} aria-label="Open menu" className={`rounded-sm p-3 py-4.5 text-base  border border-yellow-400 lg:hidden flex bg-yellow-400`}>
                                     <i className={`${open ? "ri-close-line" : "ri-menu-3-fill"} text-lg`} aria-hidden="true"></i>
                                 </Button>
                             } />
