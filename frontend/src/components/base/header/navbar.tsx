@@ -2,7 +2,6 @@ import { Link } from "react-router";
 import { Button } from "../../ui/button";
 import Logo from "./logo";
 import { Sheet, SheetClose, SheetContent, SheetFooter, SheetTrigger } from "../../ui/sheet";
-import { motion } from "motion/react";
 import { useState } from "react";
 
 export default function Navbar() {
@@ -39,7 +38,7 @@ export default function Navbar() {
                             <Button
                                 variant={"ghost"}
                                 className={"px-4 py-5 text-base rounded-lg hover:bg-transparent hover:text-yellow-700"}
-                            >What problem is solves</Button>
+                            >What problem it solves</Button>
                         </Link>
                         <Link to={"/pricing"}>
                             <Button
@@ -69,13 +68,8 @@ export default function Navbar() {
                                         { to: "/how-it-works", label: "How it works" },
                                         { to: "/problem-to-solve", label: "What problem it solves" },
                                         { to: "/pricing", label: "Pricing" },
-                                    ].map((link, i) => (
-                                        <motion.div
-                                            key={link.to}
-                                            initial={{ opacity: 0, x: 40 }}
-                                            animate={{ opacity: 1, x: 0 }}
-                                            transition={{ delay: 0.15 + i * 0.08 }}
-                                        >
+                                    ].map((link) => (
+                                        <div key={link.to}>
                                             <SheetClose
                                                 nativeButton={false}
                                                 render={<Link to={link.to} />}
@@ -83,7 +77,7 @@ export default function Navbar() {
                                             >
                                                 {link.label}
                                             </SheetClose>
-                                        </motion.div>
+                                        </div>
                                     ))}
                                 </nav>
 
