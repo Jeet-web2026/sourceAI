@@ -70,7 +70,7 @@ export function ProblemSolution() {
 
     return (
         <MotionConfig reducedMotion="user">
-            <section className="w-full px-6 md:py-20 pt-5">
+            <section className="w-full px-6 md:py-20 pt-5 scroll-mt-24" id="how-it-works">
                 <div className="mx-auto max-w-6xl">
                     <h2 className="text-center font-serif text-4xl tracking-tight text-foreground sm:text-5xl text-left md:text-center">
                         From document chaos <em className="text-muted-foreground">to clear answers.</em>

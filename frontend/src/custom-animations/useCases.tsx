@@ -83,7 +83,7 @@ export function UseCases() {
 
     return (
         <MotionConfig reducedMotion="user">
-            <section ref={ref} className="w-full px-6 md:pb-20 pb-15 md:pt-10 pt-15">
+            <section ref={ref} className="w-full px-6 md:pb-20 pb-15 md:pt-10 pt-15 scroll-mt-24" id="problem-to-solve">
                 <div className="mx-auto max-w-6xl">
                     <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
                         <h2 className="font-serif text-4xl leading-[1.1] tracking-tight text-foreground sm:text-5xl">
