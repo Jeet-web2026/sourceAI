@@ -7,7 +7,7 @@ import { Badge } from "../components/ui/badge";
 import { Link } from "react-router";
 import { Typewriter } from "../custom-animations/typeWriter";
 import { RevealText } from "../custom-animations/reveal-text";
-import { InteractiveDashboard } from "../custom-animations/interactiveDashboard";
+// import { InteractiveDashboard } from "../custom-animations/interactiveDashboard";
 import { ProblemSolution } from "../custom-animations/problemSolution";
 import { UseCases } from "../custom-animations/useCases";
 import { TechPipeline } from "../custom-animations/dataPipeline";
@@ -99,7 +99,7 @@ export default function LandingPage() {
             </section>
 
             {/* Interactive Dashboard Section */}
-            <InteractiveDashboard />
+            {/* <InteractiveDashboard /> */}
 
             {/* Short feature section */}
             <section className="w-full px-6 md:pt-20 pt-8 pb-10 scroll-mt-24" id="features">
