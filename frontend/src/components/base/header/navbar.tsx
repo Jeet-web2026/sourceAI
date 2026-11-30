@@ -1,14 +1,36 @@
 import { Link } from "react-router";
 import { Button } from "../../ui/button";
 import Logo from "./logo";
-import { Sheet, SheetClose, SheetContent, SheetFooter, SheetTrigger } from "../../ui/sheet";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+const links = [
+    { to: "/features", label: "Features" },
+    { to: "/how-it-works", label: "How it works" },
+    { to: "/problem-to-solve", label: "What problem it solves" },
+    { to: "/pricing", label: "Pricing" },
+];
 
 export default function Navbar() {
     const [open, setOpen] = useState(false);
+
+    // Close on Escape + lock page scroll while the menu is open
+    useEffect(() => {
+        if (!open) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") setOpen(false);
+        };
+        document.addEventListener("keydown", onKeyDown);
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        return () => {
+            document.removeEventListener("keydown", onKeyDown);
+            document.body.style.overflow = prevOverflow;
+        };
+    }, [open]);
+
     return (
         <>
-            <header className="fixed top-0 left-0 w-full border-b border-zinc-150 backdrop-blur-md z-999999 px-5 md:px-0">
+            <header className="fixed top-0 left-0 w-full border-b border-zinc-150 backdrop-blur-md z-50 px-5 md:px-0">
                 <a
                     href="#main"
                     className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow"
@@ -17,36 +39,24 @@ export default function Navbar() {
                 </a>
                 <div className="flex justify-between items-center max-w-6xl mx-auto py-5">
                     <div>
-                        <Link to={"/"}>
+                        <Link to={"/"} onClick={() => setOpen(false)}>
                             <Logo />
                         </Link>
                     </div>
-                    <nav className="gap-2 flex items-center hidden lg:flex">
-                        <Link to={"/features"}>
-                            <Button
-                                variant={"ghost"}
-                                className={"px-4 py-5 text-base rounded-lg hover:bg-transparent hover:text-yellow-700"}
-                            >Features</Button>
-                        </Link>
-                        <Link to={"/how-it-works"}>
-                            <Button
-                                variant={"ghost"}
-                                className={"px-4 py-5 text-base rounded-lg hover:bg-transparent hover:text-yellow-700"}
-                            >How it works</Button>
-                        </Link>
-                        <Link to={"/problem-to-solve"}>
-                            <Button
-                                variant={"ghost"}
-                                className={"px-4 py-5 text-base rounded-lg hover:bg-transparent hover:text-yellow-700"}
-                            >What problem it solves</Button>
-                        </Link>
-                        <Link to={"/pricing"}>
-                            <Button
-                                variant={"ghost"}
-                                className={"px-4 py-5 text-base rounded-lg hover:bg-transparent hover:text-yellow-700"}
-                            >Pricing</Button>
-                        </Link>
+
+                    <nav className="gap-2 items-center hidden lg:flex">
+                        {links.map((link) => (
+                            <Link key={link.to} to={link.to}>
+                                <Button
+                                    variant={"ghost"}
+                                    className={"px-4 py-5 text-base rounded-lg hover:bg-transparent hover:text-yellow-700"}
+                                >
+                                    {link.label}
+                                </Button>
+                            </Link>
+                        ))}
                     </nav>
+
                     <div className="flex items-center gap-3">
                         <Button variant={"outline"} className={"p-4 rounded-sm py-4.5 text-base hidden lg:flex"}>
                             Sign in
@@ -54,41 +64,46 @@ export default function Navbar() {
                         <Button className={"rounded-sm p-4 py-4.5 text-base shadow"}>
                             Try for free
                         </Button>
-                        <Sheet open={open} onOpenChange={setOpen}>
-                            <SheetTrigger render={
-                                <Button variant={"outline"} aria-label="Open menu" className={`rounded-sm p-3 py-4.5 text-base  border border-yellow-400 lg:hidden flex bg-yellow-400`}>
-                                    <i className={`${open ? "ri-close-line" : "ri-menu-3-fill"} text-lg`} aria-hidden="true"></i>
-                                </Button>
-                            } />
-                            <SheetContent showCloseButton={false} className={"pt-18 data-[side=right]:w-full data-[side=right]:sm:max-w-none"}>
-
-                                <nav className="flex flex-1 flex-col overflow-y-auto px-4 pt-4">
-                                    {[
-                                        { to: "/features", label: "Features" },
-                                        { to: "/how-it-works", label: "How it works" },
-                                        { to: "/problem-to-solve", label: "What problem it solves" },
-                                        { to: "/pricing", label: "Pricing" },
-                                    ].map((link) => (
-                                        <div key={link.to}>
-                                            <SheetClose
-                                                nativeButton={false}
-                                                render={<Link to={link.to} />}
-                                                className="block border-b py-4 text-base font-medium hover:text-yellow-700"
-                                            >
-                                                {link.label}
-                                            </SheetClose>
-                                        </div>
-                                    ))}
-                                </nav>
-
-                                <SheetFooter>
-                                    <Button className="rounded-sm py-4.5 text-base">Sign in</Button>
-                                </SheetFooter>
-                            </SheetContent>
-                        </Sheet>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            aria-label={open ? "Close menu" : "Open menu"}
+                            aria-expanded={open}
+                            aria-controls="mobile-menu"
+                            onClick={() => setOpen((v) => !v)}
+                            className="lg:hidden flex items-center justify-center rounded-sm border border-yellow-400 bg-yellow-400 p-4 px-3 hover:bg-yellow-400"
+                        >
+                            <i className={`${open ? "ri-close-line" : "ri-menu-3-fill"} text-lg`} aria-hidden="true"></i>
+                        </Button>
                     </div>
                 </div>
             </header>
+
+            {/* Mobile menu: sibling of the header, not inside it */}
+            <div
+                id="mobile-menu"
+                aria-hidden={!open}
+                className={`fixed inset-0 z-40 flex flex-col bg-background pt-24 lg:hidden transition-[transform,visibility] duration-300 ease-out ${open ? "translate-x-0 visible" : "translate-x-full invisible"
+                    }`}
+            >
+                <nav className="flex flex-1 flex-col overflow-y-auto px-5">
+                    {links.map((link) => (
+                        <Link
+                            key={link.to}
+                            to={link.to}
+                            onClick={() => setOpen(false)}
+                            className="block border-b py-4 text-base font-medium hover:text-yellow-700"
+                        >
+                            {link.label}
+                        </Link>
+                    ))}
+                </nav>
+                <div className="p-5">
+                    <Button className="w-full rounded-sm py-4.5 text-base" onClick={() => setOpen(false)}>
+                        Sign in
+                    </Button>
+                </div>
+            </div>
         </>
     );
 }
