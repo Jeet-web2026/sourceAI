@@ -4,10 +4,10 @@ import Logo from "./logo";
 import { useEffect, useState } from "react";
 
 const links = [
-    { to: "/features", label: "Features" },
-    { to: "/how-it-works", label: "How it works" },
-    { to: "/problem-to-solve", label: "What problem it solves" },
-    { to: "/pricing", label: "Pricing" },
+    { to: "/#features", label: "Features" },
+    { to: "/#how-it-works", label: "How it works" },
+    { to: "/#problem-to-solve", label: "What problem it solves" },
+    { to: "/#pricing", label: "Pricing" },
 ];
 
 export default function Navbar() {
