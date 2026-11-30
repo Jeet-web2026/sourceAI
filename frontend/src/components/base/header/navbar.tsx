@@ -58,12 +58,16 @@ export default function Navbar() {
                     </nav>
 
                     <div className="flex items-center gap-3">
-                        <Button variant={"outline"} className={"p-4 rounded-sm py-4.5 text-base hidden lg:flex"}>
-                            Sign in
-                        </Button>
-                        <Button className={"rounded-sm p-4 py-4.5 text-base shadow"}>
-                            Try for free
-                        </Button>
+                        <Link to={"/signin"}>
+                            <Button variant={"outline"} className={"p-4 rounded-sm py-4.5 text-base hidden lg:flex"}>
+                                Sign in
+                            </Button>
+                        </Link>
+                        <Link to={"signup"}>
+                            <Button className={"rounded-sm p-4 py-4.5 text-base shadow"}>
+                                Try for free
+                            </Button>
+                        </Link>
                         <Button
                             type="button"
                             variant="outline"
@@ -99,9 +103,11 @@ export default function Navbar() {
                     ))}
                 </nav>
                 <div className="p-5">
-                    <Button className="w-full rounded-sm py-4.5 text-base" onClick={() => setOpen(false)}>
-                        Sign in
-                    </Button>
+                    <Link to={"/signin"}>
+                        <Button className="w-full rounded-sm py-4.5 text-base" onClick={() => setOpen(false)}>
+                            Sign in
+                        </Button>
+                    </Link>
                 </div>
             </div>
         </>
