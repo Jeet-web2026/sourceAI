@@ -48,9 +48,19 @@ export function InteractiveDashboard() {
         return () => observer.disconnect();
     }, []);
 
+    // Collect frame time and re-render about 15 times a second, not on every frame
+    const elapsed = useRef(0);
+
     useAnimationFrame((_, delta) => {
-        if (!playing || !inView) return;
-        setTime((t) => (t + Math.min(delta, 100) / 1000) % TOTAL);
+        // pause while off screen or while the mobile menu has locked page scroll
+        if (!playing || !inView || document.body.style.overflow === "hidden") return;
+
+        elapsed.current += Math.min(delta, 100);
+        if (elapsed.current < 66) return;
+
+        const seconds = elapsed.current / 1000;
+        elapsed.current = 0;
+        setTime((t) => (t + seconds) % TOTAL);
     });
 
     const cursor = [...CURSOR].reverse().find((step) => time >= step.at) ?? CURSOR[0];
@@ -140,7 +150,6 @@ export function InteractiveDashboard() {
                                 {["Vendor 2025.pdf", "Security.docx"].map((name, i) => (
                                     <motion.div
                                         key={name}
-                                        layout
                                         animate={{ scale: recalling ? [1, 1.04, 1] : 1 }}
                                         transition={{ duration: 0.9, delay: i * 0.3, repeat: recalling ? Infinity : 0 }}
                                         className={`rounded-sm border p-2.5 transition-colors ${recalling ? "border-yellow-400 bg-yellow-400/15" : "bg-background"}`}
