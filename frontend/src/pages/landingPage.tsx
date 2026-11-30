@@ -99,7 +99,7 @@ export default function LandingPage() {
             </section>
 
             {/* Interactive Dashboard Section */}
-            <InteractiveDashboard />
+            {/* <InteractiveDashboard /> */}
 
             {/* Short feature section */}
             <section className="w-full px-6 md:pt-20 pt-8 pb-10 scroll-mt-24" id="features">
