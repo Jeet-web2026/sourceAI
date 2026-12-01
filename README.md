@@ -39,7 +39,7 @@ Track what actually works today versus what is planned.
 | Feature | Status |
 | --- | --- |
 | Monorepo setup (NestJS backend + React frontend) | ✅ Done |
-| CI pipelines for frontend and backend | 🚧 In progress |
+| CI pipelines for frontend and backend | ✅ Done |
 | Document upload and ingestion | 📋 Planned |
 | Chunking and embeddings stored in pgvector | 📋 Planned |
 | Question answering over a document (RAG) | 📋 Planned |
@@ -51,8 +51,6 @@ Track what actually works today versus what is planned.
 > Update this table as you ship. Honest status beats an inflated feature list.
 
 ## Architecture
-
-_Add an architecture diagram here (a Mermaid block or an image in `/docs`). A good first version:_
 
 ```mermaid
 flowchart LR
@@ -96,21 +94,20 @@ Everything above runs on free tiers.
         └── backend.yml
 ```
 
-_Adjust to match your actual folder names._
 
 ## Getting started
 
 ### Prerequisites
 
-- Node.js (version: _fill in_)
+- Node.js (version: 22.14.0)
 - A Neon PostgreSQL database with the `pgvector` extension enabled
 - API key for Groq and/or Gemini
 
 ### 1. Clone
 
 ```bash
-git clone https://github.com/<your-username>/<repo>.git
-cd <repo>
+git clone https://github.com/Jeet-web2026/sourceAI.git
+cd main
 ```
 
 ### 2. Backend
@@ -118,8 +115,8 @@ cd <repo>
 ```bash
 cd backend
 npm install
-cp .env.example .env     # then fill in the values
-npm run start:dev
+cp .env.example .env.development   # then fill in the values
+npm run start:dev                  # runs with NODE_ENV=development
 ```
 
 ### 3. Frontend
@@ -135,22 +132,65 @@ Open the URL printed by Vite (usually `http://localhost:5173`).
 
 ## Environment variables
 
-### Backend (`backend/.env`)
+The backend uses one file per environment, selected by `NODE_ENV`:
+
+| File | Used when | Purpose |
+| --- | --- | --- |
+| `backend/.env.development` | `NODE_ENV=development` (local) | Local development |
+| `backend/.env` | `NODE_ENV=production` (live) | Live environment |
+| `backend/.env.example` | Never loaded | Committed template with placeholder values |
+
+Files are loaded in order, so `.env.development` overrides `.env` when both exist:
+
+```ts
+// backend/src/app.module.ts
+ConfigModule.forRoot({
+  isGlobal: true,
+  envFilePath: [`.env.${process.env.NODE_ENV}`, '.env'],
+})
+```
+
+### Backend variables
+
+| Variable | Development | Live |
+| --- | --- | --- |
+| `PORT` | `4000` | Provided by Railway (read `process.env.PORT`) |
+| `NODE_ENV` | `development` | `production` |
+| `FRONTEND_URI` | `http://localhost:5173` | Your Vercel URL (used for CORS) |
+| `DATABASE_URL` | Dev Neon database, with `?sslmode=require` | Production Neon database, with `?sslmode=require` |
+| `GROQ_API_KEY` | _added with the LLM integration_ | _same_ |
+| `GEMINI_API_KEY` | _added with the LLM integration_ | _same_ |
+
+Example `backend/.env.development`:
+
+```dotenv
+PORT=4000
+NODE_ENV=development
+FRONTEND_URI=http://localhost:5173
+DATABASE_URL=postgresql://user:password@your-dev-host/dbname?sslmode=require
+```
+
+`NODE_ENV` is set through the npm scripts (using `cross-env`):
+
+```json
+"start:dev": "cross-env NODE_ENV=development nest start --watch",
+"start:prod": "cross-env NODE_ENV=production node dist/main"
+```
+
+### Frontend variables (`frontend/.env`)
 
 | Variable | Description |
 | --- | --- |
-| `DATABASE_URL` | Neon PostgreSQL connection string |
-| `GROQ_API_KEY` | Groq API key |
-| `GEMINI_API_KEY` | Gemini API key |
-| `PORT` | Server port |
+| `VITE_API_URL` | Base URL of the backend API (`http://localhost:4000` locally, the Railway URL in production) |
 
-### Frontend (`frontend/.env`)
+### Live environment
 
-| Variable | Description |
-| --- | --- |
-| `VITE_API_URL` | Base URL of the backend API |
+In production, secrets are not stored in files. Set the same variables in each platform's dashboard:
 
-_Never commit real keys. Keep `.env.example` files with placeholder values only._
+- **Railway (backend):** Variables tab on the service
+- **Vercel (frontend):** Project Settings → Environment Variables
+
+> Never commit real keys. `.gitignore` excludes `.env` and `.env.*` except `.env.example`, which holds placeholder values only.
 
 ## CI/CD and branching
 
@@ -159,11 +199,12 @@ _Never commit real keys. Keep `.env.example` files with placeholder values only.
 - Opening a PR from `development` to `main` runs the full CI for both frontend and backend.
 - When the checks pass, `development` merges into `main` automatically.
 - Frontend deploys to Vercel and backend deploys to Railway.
+- Environment variables for the live environment are configured in the Railway and Vercel dashboards (see [Environment variables](#environment-variables)).
 
 ## Roadmap
 
 - [x] Project setup and first push
-- [ ] CI/CD pipelines for frontend and backend
+- [x] CI/CD pipelines for frontend and backend
 - [ ] Document ingestion and chunking
 - [ ] Embeddings and vector search with pgvector
 - [ ] Basic RAG question answering
@@ -189,6 +230,6 @@ This is a personal learning project, but feedback and suggestions are welcome. O
 
 **Jit**, backend-focused full-stack engineer based in Kolkata, India.
 
-- LinkedIn: _add link_
-- Portfolio: _add link_
-- GitHub: _add link_
+- LinkedIn:(https://www.linkedin.com/in/itz-jit-nath/)
+- Portfolio: (https://personal-portfolio-neon-nine.vercel.app/)
+- GitHub:(https://github.com/Jeet-web2026)
