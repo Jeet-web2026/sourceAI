@@ -75,7 +75,7 @@ export class AuthService {
     const verificationToken = this.createVerificationToken();
 
     await this.savedataInRedis(createdUser, verificationToken);
-    await this.sendEmail(createdUser, verificationToken);
+    this.sendEmail(createdUser, verificationToken);
 
     return createdUser;
   }
@@ -128,7 +128,7 @@ export class AuthService {
 
     const verificationToken = this.createVerificationToken();
     await this.savedataInRedis(user, verificationToken);
-    await this.sendEmail(user, verificationToken);
+    this.sendEmail(user, verificationToken);
 
     return user;
   }
@@ -150,7 +150,7 @@ export class AuthService {
     );
   }
 
-  private async sendEmail(createdUser: User, verificationToken: string) {
+  private sendEmail(createdUser: User, verificationToken: string) {
     this.eventService.emit(
       SendingEmailToUserEvent.eventName,
       new SendingEmailToUserEvent(
