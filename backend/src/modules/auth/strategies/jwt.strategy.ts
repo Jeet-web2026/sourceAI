@@ -35,7 +35,7 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       throw new UnauthorizedException('User no longer exists');
     }
 
-    const { password: _password, ...safeUser } = user;
+    const { ...safeUser } = user;
     return safeUser;
   }
 }

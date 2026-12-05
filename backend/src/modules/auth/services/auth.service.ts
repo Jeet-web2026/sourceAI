@@ -20,6 +20,7 @@ import { randomInt, randomUUID } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import { VerifyEmailDto } from '../dtos/verifyEmail.dto';
 import { JwtService } from '@nestjs/jwt';
+import { User } from '../../user/model/user.entity';
 
 export interface EmailVerificationRedisData {
   userId: string;
@@ -110,7 +111,7 @@ export class AuthService {
       ...user,
       isEmailVerified: true,
     };
-    const { password: _password, ...safeUser } = verifiedUser;
+    const { ...safeUser } = verifiedUser;
 
     const { accessToken, refreshToken } =
       await this.generateAuthTokens(verifiedUser);
@@ -132,7 +133,7 @@ export class AuthService {
     return user;
   }
 
-  private async savedataInRedis(createdUser: any, verificationToken: string) {
+  private async savedataInRedis(createdUser: User, verificationToken: string) {
     const verificationPayload: EmailVerificationRedisData = {
       userId: createdUser.id,
       email: createdUser.email,
@@ -149,7 +150,7 @@ export class AuthService {
     );
   }
 
-  private async sendEmail(createdUser: any, verificationToken: string) {
+  private async sendEmail(createdUser: User, verificationToken: string) {
     this.eventService.emit(
       SendingEmailToUserEvent.eventName,
       new SendingEmailToUserEvent(
