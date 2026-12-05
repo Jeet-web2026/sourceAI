@@ -4,6 +4,7 @@ import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GlobalResponseHandler } from './common/response/globalResponse.interceptor';
 import { AllExceptionsFilter } from './common/exceptions/globalHttp.exception';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -29,6 +30,15 @@ async function bootstrap() {
 
   app.useGlobalInterceptors(new GlobalResponseHandler());
   app.useGlobalFilters(new AllExceptionsFilter());
+
+  const apiConfig = new DocumentBuilder()
+    .setTitle('SourceSense API')
+    .setDescription('Endpoints for managing users, profiles, and accounts')
+    .setVersion('1.0')
+    .addBearerAuth()
+    .build();
+  const documentFactory = () => SwaggerModule.createDocument(app, apiConfig);
+  SwaggerModule.setup('api/docs', app, documentFactory);
 
   await app.listen(config.get<string>('PORT') ?? 3000);
 }

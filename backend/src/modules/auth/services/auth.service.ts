@@ -1,9 +1,214 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { SignInRequestDto } from '../dtos/signinRequest.dto';
+import { UserService } from '../../user/services/user.service';
+import { SignUpRequestDto } from '../dtos/signUpRequest.dto';
+import {
+  ErrorMessage,
+  NotfoundMessage,
+} from '../../../common/enums/responseMessages.enum';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { SendingEmailToUserEvent } from '../../../common/events/sendingEmail.event';
+import { REDIS_CLIENT } from '../../../common/providers/redisClient.provider';
+import Redis from 'ioredis';
+import { randomInt, randomUUID } from 'crypto';
+import { ConfigService } from '@nestjs/config';
+import { VerifyEmailDto } from '../dtos/verifyEmail.dto';
+import { JwtService } from '@nestjs/jwt';
+
+export interface EmailVerificationRedisData {
+  userId: string;
+  email: string;
+  name: string;
+  verificationToken: string;
+  createdAt: string;
+}
+
+export interface AuthTokenPayload {
+  sub: string;
+  email: string;
+  role?: string;
+}
+
+export interface AuthTokens {
+  accessToken: string;
+  refreshToken: string;
+}
 
 @Injectable()
 export class AuthService {
+  constructor(
+    private readonly userService: UserService,
+    private readonly eventService: EventEmitter2,
+    @Inject(REDIS_CLIENT) private readonly redis: Redis,
+    private readonly configService: ConfigService,
+    private readonly jwtService: JwtService,
+  ) {}
+
   public signIn(signInDto: SignInRequestDto) {
-    return signInDto;
+    return this.userService.findOne(undefined, signInDto.email);
+  }
+
+  public async signUp(signUpDto: SignUpRequestDto) {
+    const normalizedEmail = signUpDto.email.trim().toLowerCase();
+
+    try {
+      await this.userService.findOne(undefined, normalizedEmail);
+      throw new ConflictException(ErrorMessage.USER_ALREADY_EXISTS);
+    } catch (error) {
+      if (!(error instanceof NotFoundException)) {
+        throw error;
+      }
+    }
+
+    const createdUser = await this.userService.create({
+      ...signUpDto,
+      email: normalizedEmail,
+    });
+
+    const verificationToken = this.createVerificationToken();
+
+    await this.savedataInRedis(createdUser, verificationToken);
+    await this.sendEmail(createdUser, verificationToken);
+
+    return createdUser;
+  }
+
+  public async verifyEmail(verifyEmailDto: VerifyEmailDto) {
+    const { userId, code } = verifyEmailDto;
+    const redisKey = `email-verification:${userId}`;
+
+    const rawData = await this.redis.get(redisKey);
+    if (!rawData) {
+      throw new BadRequestException(
+        ErrorMessage.INVALID_VERIFICATION_CODE_OR_EXPIRED,
+      );
+    }
+
+    const storedData = JSON.parse(rawData) as EmailVerificationRedisData;
+
+    if (storedData.verificationToken !== code) {
+      throw new BadRequestException(
+        ErrorMessage.INVALID_VERIFICATION_CODE_OR_EXPIRED,
+      );
+    }
+
+    const user = await this.userService.findOne(userId);
+    if (!user) {
+      throw new NotFoundException(NotfoundMessage.USER_NOT_FOUND);
+    }
+
+    await this.userService.markEmailAsVerified(userId);
+    await this.redis.del(redisKey);
+
+    const verifiedUser = {
+      ...user,
+      isEmailVerified: true,
+    };
+    const { password: _password, ...safeUser } = verifiedUser;
+
+    const { accessToken, refreshToken } =
+      await this.generateAuthTokens(verifiedUser);
+
+    return {
+      accessToken,
+      refreshToken,
+      user: safeUser,
+    };
+  }
+
+  public async resendVerificationToken(email: string) {
+    const user = await this.userService.findOne(undefined, email);
+
+    const verificationToken = this.createVerificationToken();
+    await this.savedataInRedis(user, verificationToken);
+    await this.sendEmail(user, verificationToken);
+
+    return user;
+  }
+
+  private async savedataInRedis(createdUser: any, verificationToken: string) {
+    const verificationPayload: EmailVerificationRedisData = {
+      userId: createdUser.id,
+      email: createdUser.email,
+      name: createdUser.name,
+      verificationToken,
+      createdAt: new Date().toISOString(),
+    };
+
+    await this.redis.set(
+      `email-verification:${createdUser.id}`,
+      JSON.stringify(verificationPayload),
+      'EX',
+      this.configService.get<number>('REDISTOKEN_STORAGE_TIME', 7) * 60,
+    );
+  }
+
+  private async sendEmail(createdUser: any, verificationToken: string) {
+    this.eventService.emit(
+      SendingEmailToUserEvent.eventName,
+      new SendingEmailToUserEvent(
+        createdUser.id,
+        createdUser.email,
+        createdUser.name,
+        verificationToken,
+      ),
+    );
+  }
+
+  private createVerificationToken(): string {
+    return randomInt(0, 1_000_000).toString().padStart(6, '0');
+  }
+
+  public async generateAuthTokens(user: {
+    id: string;
+    email: string;
+    role?: string;
+  }): Promise<AuthTokens> {
+    const basePayload: AuthTokenPayload = {
+      sub: user.id,
+      email: user.email,
+      ...(user.role ? { role: user.role } : {}),
+    };
+
+    const accessSecret =
+      this.configService.getOrThrow<string>('JWT_ACCESS_SECRET');
+    const refreshSecret =
+      this.configService.getOrThrow<string>('JWT_REFRESH_SECRET');
+    const accessExpiresIn = this.configService.get<string>(
+      'JWT_ACCESS_EXPIRES_IN',
+      '15m',
+    );
+    const refreshExpiresIn = this.configService.get<string>(
+      'JWT_REFRESH_EXPIRES_IN',
+      '7d',
+    );
+
+    const [accessToken, refreshToken] = await Promise.all([
+      this.jwtService.signAsync(
+        { ...basePayload, type: 'access', jti: randomUUID() },
+        {
+          secret: accessSecret,
+          expiresIn: accessExpiresIn as never,
+        },
+      ),
+      this.jwtService.signAsync(
+        { ...basePayload, type: 'refresh', jti: randomUUID() },
+        {
+          secret: refreshSecret,
+          expiresIn: refreshExpiresIn as never,
+        },
+      ),
+    ]);
+
+    return {
+      accessToken,
+      refreshToken,
+    };
   }
 }
