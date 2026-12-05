@@ -6,7 +6,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../model/user.entity';
-import * as bcrypt from 'bcrypt';
+import bcrypt from 'bcrypt';
 import {
   GeneralErrorMessage,
   NotfoundMessage,
