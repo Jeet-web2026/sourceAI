@@ -8,7 +8,7 @@ export class AppController {
   constructor(private readonly appService: AppService) {}
 
   @Get('/health')
-  getHealthDetails(): Object {
+  getHealthDetails(): object {
     return ApiResponseDto.success(
       this.appService.getHealthDetails(),
       SuccessMessage.HEALTH_OK,
