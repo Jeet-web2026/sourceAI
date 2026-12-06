@@ -51,8 +51,17 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
-  public signIn(signInDto: SignInRequestDto) {
-    return this.userService.findOne(undefined, signInDto.email);
+  public async signIn(signInDto: SignInRequestDto) {
+    const user = await this.userService.findOne(undefined, signInDto.email);
+
+    if (user) {
+      const verificationToken = this.createVerificationToken();
+      await this.savedataInRedis(user, verificationToken);
+      this.sendEmail(user, verificationToken);
+
+      return user;
+    }
+    return null;
   }
 
   public async signUp(signUpDto: SignUpRequestDto) {
