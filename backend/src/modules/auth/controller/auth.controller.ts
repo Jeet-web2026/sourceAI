@@ -22,6 +22,7 @@ import { plainToInstance } from 'class-transformer';
 import { VerifyEmailDto } from '../dtos/verifyEmail.dto';
 import { CookieOptions } from 'express';
 import * as express from 'express';
+import { ApiResponseDto } from '../../../common/dto/api-response.dto';
 
 export class SignInResponseDto {
   @ApiProperty({ example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' })
@@ -43,22 +44,37 @@ export class AuthController {
   @ApiEnvelopeOkResponse(SignInResponseDto, {
     description: SuccessMessage.SIGNED_IN,
   })
-  public signIn(@Body() signinRequest: SignInRequestDto) {
-    const signedInuser = this.authService.signIn(signinRequest);
-    return plainToInstance(UserSummaryDto, signedInuser, {
-      excludeExtraneousValues: true,
-    });
+  public async signIn(@Body() signinRequest: SignInRequestDto) {
+    const user = plainToInstance(
+      UserSummaryDto,
+      await this.authService.signIn(signinRequest),
+      {
+        excludeExtraneousValues: true,
+      },
+    );
+    return ApiResponseDto.success(
+      user,
+      '6 digits verification code has been sent to your email. Please verify your email to complete the sign-in process.',
+      HttpStatus.OK,
+    );
   }
 
   @Post('/signup')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Register a new user account' })
   @ApiEmptyEnvelopeOkResponse({ description: 'Account registration endpoint' })
-  public signUp(@Body() signupRequest: SignUpRequestDto) {
-    const newUser = this.authService.signUp(signupRequest);
-    return plainToInstance(UserSummaryDto, newUser, {
-      excludeExtraneousValues: true,
-    });
+  public async signUp(@Body() signupRequest: SignUpRequestDto) {
+    return ApiResponseDto.success(
+      plainToInstance(
+        UserSummaryDto,
+        await this.authService.signUp(signupRequest),
+        {
+          excludeExtraneousValues: true,
+        },
+      ),
+      'A 6 digits verification code has been sent to your email. Please verify your email to complete the registration process.',
+      HttpStatus.CREATED,
+    );
   }
 
   @Post('/verify-email')
@@ -68,7 +84,7 @@ export class AuthController {
   public async verifyEmail(
     @Body() verifyEmailDto: VerifyEmailDto,
     @Res({ passthrough: true }) res: express.Response,
-  ): Promise<{ accessToken: string; user: UserSummaryDto }> {
+  ) {
     const { accessToken, refreshToken, user } =
       await this.authService.verifyEmail(verifyEmailDto);
 
@@ -83,12 +99,16 @@ export class AuthController {
 
     res.cookie('refreshToken', refreshToken, cookieOptions);
 
-    return {
-      accessToken,
-      user: plainToInstance(UserSummaryDto, user, {
-        excludeExtraneousValues: true,
-      }),
-    };
+    return ApiResponseDto.success(
+      {
+        accessToken,
+        user: plainToInstance(UserSummaryDto, user, {
+          excludeExtraneousValues: true,
+        }),
+      },
+      'Email verified successfully',
+      HttpStatus.OK,
+    );
   }
 
   @Post('/resend-verification-token')
@@ -97,8 +117,20 @@ export class AuthController {
   @ApiEmptyEnvelopeOkResponse({
     description: 'Resend verification token endpoint',
   })
-  public resendVerificationToken(@Body() email: string) {
-    return this.authService.resendVerificationToken(email);
+  public async resendVerificationToken(@Body() body: { email: string }) {
+    const summary = plainToInstance(
+      UserSummaryDto,
+      await this.authService.resendVerificationToken(body.email),
+      {
+        excludeExtraneousValues: true,
+      },
+    );
+
+    return ApiResponseDto.success(
+      summary,
+      'Verification email resent successfully',
+      HttpStatus.OK,
+    );
   }
 
   @Get('/google')

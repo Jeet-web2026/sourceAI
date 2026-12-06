@@ -79,7 +79,7 @@ export default function SignIn() {
                         disabled={loading}
                         className="h-11 w-full bg-yellow-400 text-base text-zinc-900 hover:bg-yellow-500"
                     >
-                        {loading ? "Sending link…" : "Email me a sign-in link"}
+                        {loading ? "Sending link…" : "Email me a sign-in code"}
                     </Button>
                 </form>
             )}
