@@ -1,17 +1,24 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import AuthLayout, { GoogleIcon, OrDivider } from "../../layouts/authLayout";
 import { Button } from "../../components/ui/button";
 import { Label } from "../../components/ui/label";
 import { Input } from "../../components/ui/input";
+import { authService } from "../../services/auth/auth";
+import { setUser } from "../../store/auth/authSlice";
+import { useAppDispatch, useAppSelector } from "../../store";
 
 export default function SignIn() {
+    const dispatch = useAppDispatch();
+    const user = useAppSelector((s) => s.auth.user);
+    const navigate = useNavigate();
     const [email, setEmail] = useState("");
+    const [code, setCode] = useState("");
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
     const [sent, setSent] = useState(false);
 
-    const onSubmit = async (ev: any) => {
+    const onSubmit = async (ev: React.FormEvent) => {
         ev.preventDefault();
         if (!/^\S+@\S+\.\S+$/.test(email)) {
             setError("Enter a valid email address.");
@@ -20,15 +27,47 @@ export default function SignIn() {
         setError("");
         setLoading(true);
         try {
-            // TODO: call your API to send the sign-in link / code
+            const res = await authService.signIn({ email });
+            dispatch(setUser(res.data));
             setSent(true);
+        } catch (e) {
+            setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const onVerify = async (ev: React.FormEvent) => {
+        ev.preventDefault();
+        if (!code.trim()) {
+            setError("Enter the code from your email.");
+            return;
+        }
+        if (!user) {
+            setError("Session expired. Enter your email again.");
+            setSent(false);
+            return;
+        }
+        setError("");
+        setLoading(true);
+        try {
+            await authService.verify({ userId: user.id, code: code.trim() });
+            navigate("/", { replace: true });
+        } catch (e) {
+            setError(e instanceof Error ? e.message : "Invalid or expired code.");
         } finally {
             setLoading(false);
         }
     };
 
     const onGoogle = () => {
-        // TODO: redirect to your Google OAuth endpoint
+        window.location.href = `${import.meta.env.VITE_API_BASE_URL}/auth/google`;
+    };
+
+    const reset = () => {
+        setSent(false);
+        setCode("");
+        setError("");
     };
 
     return (
@@ -46,17 +85,41 @@ export default function SignIn() {
             </div>
 
             {sent ? (
-                <div role="status" className="rounded-lg border border-yellow-400 bg-yellow-50 p-4 text-sm text-zinc-800">
-                    We sent a sign-in link to <span className="font-medium">{email}</span>. Open it on this device to
-                    continue.
-                    <button
-                        type="button"
-                        onClick={() => setSent(false)}
-                        className="mt-3 block font-medium underline underline-offset-4 hover:text-yellow-700"
+                <form onSubmit={onVerify} noValidate className="space-y-5">
+                    <div role="status" className="rounded-lg border border-yellow-400 bg-yellow-50 p-4 text-sm text-zinc-800">
+                        We sent a sign-in code to <span className="font-medium">{email}</span>.
+                        <button
+                            type="button"
+                            onClick={reset}
+                            className="mt-3 block font-medium underline underline-offset-4 hover:text-yellow-700"
+                        >
+                            Use a different email
+                        </button>
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label htmlFor="code">Sign-in code</Label>
+                        <Input
+                            id="code"
+                            inputMode="numeric"
+                            autoComplete="one-time-code"
+                            value={code}
+                            onChange={(e) => setCode(e.target.value)}
+                            aria-invalid={!!error}
+                            aria-describedby={error ? "code-error" : undefined}
+                            className="h-11"
+                        />
+                        {error && <p id="code-error" className="text-sm text-red-600">{error}</p>}
+                    </div>
+
+                    <Button
+                        type="submit"
+                        disabled={loading}
+                        className="h-11 w-full bg-yellow-400 text-base text-zinc-900 hover:bg-yellow-500"
                     >
-                        Use a different email
-                    </button>
-                </div>
+                        {loading ? "Verifying…" : "Sign in"}
+                    </Button>
+                </form>
             ) : (
                 <form onSubmit={onSubmit} noValidate className="space-y-5">
                     <div className="space-y-2">
@@ -79,7 +142,7 @@ export default function SignIn() {
                         disabled={loading}
                         className="h-11 w-full bg-yellow-400 text-base text-zinc-900 hover:bg-yellow-500"
                     >
-                        {loading ? "Sending link…" : "Email me a sign-in code"}
+                        {loading ? "Sending code…" : "Email me a sign-in code"}
                     </Button>
                 </form>
             )}

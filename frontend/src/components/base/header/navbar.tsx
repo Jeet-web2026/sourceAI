@@ -1,7 +1,10 @@
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Button } from "../../ui/button";
 import Logo from "./logo";
 import { useEffect, useState } from "react";
+import { useAppDispatch, useAppSelector } from "../../../store";
+import { authService } from "../../../services/auth/auth";
+import { clearUser } from "../../../store/auth/authSlice";
 
 const links = [
     { to: "/#features", label: "Features" },
@@ -12,8 +15,25 @@ const links = [
 
 export default function Navbar() {
     const [open, setOpen] = useState(false);
+    const user = useAppSelector((s) => s.auth.user);
+    const dispatch = useAppDispatch();
+    const navigate = useNavigate();
+    console.log(user)
 
-    // Close on Escape + lock page scroll while the menu is open
+    const initials = user?.name
+        .split(" ")
+        .map((n) => n[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase();
+
+    const onLogout = async () => {
+        setOpen(false);
+        await authService.logout();
+        dispatch(clearUser());
+        navigate("/", { replace: true });
+    };
+
     useEffect(() => {
         if (!open) return;
         const onKeyDown = (e: KeyboardEvent) => {
@@ -58,27 +78,37 @@ export default function Navbar() {
                     </nav>
 
                     <div className="flex items-center gap-3">
-                        <Link to={"/signin"}>
-                            <Button variant={"outline"} className={"p-4 rounded-sm py-4.5 text-base hidden lg:flex"}>
-                                Sign in
-                            </Button>
-                        </Link>
-                        <Link to={"signup"}>
-                            <Button className={"rounded-sm p-4 py-4.5 text-base shadow"}>
-                                Try for free
-                            </Button>
-                        </Link>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            aria-label={open ? "Close menu" : "Open menu"}
-                            aria-expanded={open}
-                            aria-controls="mobile-menu"
-                            onClick={() => setOpen((v) => !v)}
-                            className="lg:hidden flex items-center justify-center rounded-sm border border-yellow-400 bg-yellow-400 p-4 px-3 hover:bg-yellow-400"
-                        >
-                            <i className={`${open ? "ri-close-line" : "ri-menu-3-fill"} text-lg`} aria-hidden="true"></i>
-                        </Button>
+                        {user ? (
+                            <>
+                                <Link to="/dashboard" className="hidden lg:block">
+                                    <Button variant="outline" className="rounded-sm p-4 py-4.5 text-base">
+                                        Dashboard
+                                    </Button>
+                                </Link>
+                                <div className="hidden items-center gap-3 lg:flex">
+                                    <span
+                                        title={user.email}
+                                        className="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-400 text-sm font-semibold text-zinc-900"
+                                    >
+                                        {initials}
+                                    </span>
+                                    <Button variant="ghost" onClick={onLogout} className="text-base">
+                                        Sign out
+                                    </Button>
+                                </div>
+                            </>
+                        ) : (
+                            <>
+                                <Link to="/signin">
+                                    <Button variant="outline" className="p-4 rounded-sm py-4.5 text-base hidden lg:flex">
+                                        Sign in
+                                    </Button>
+                                </Link>
+                                <Link to="/signup">
+                                    <Button className="rounded-sm p-4 py-4.5 text-base shadow">Try for free</Button>
+                                </Link>
+                            </>
+                        )}
                     </div>
                 </div>
             </header>

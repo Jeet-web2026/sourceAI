@@ -17,7 +17,13 @@ async function bootstrap() {
   app.setGlobalPrefix('api');
 
   app.enableCors({
-    origin: [config.get<string>('FRONTEND_URI')],
+    origin: config
+      .get<string>('FRONTEND_URI')
+      ?.split(',')
+      .map((o) => o.trim()),
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
   app.useGlobalPipes(

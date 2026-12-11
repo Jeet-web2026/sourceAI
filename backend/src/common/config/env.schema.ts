@@ -7,6 +7,7 @@ export const envSchema = z.object({
     .enum(['development', 'production', 'test'])
     .default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
+  FRONTEND_URI: z.string().url(),
 
   DATABASE_URL: z.string().url().startsWith('postgres'),
   REDIS_URL: z.string().url(),
