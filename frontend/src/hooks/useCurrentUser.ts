@@ -6,7 +6,7 @@ const FIFTEEN_MIN = 15 * 60 * 1000;
 
 const fetchMe = async () => {
     if (!getAccessToken()) await refreshAccessToken();
-    const res = await api.get("/users/me");
+    const res = await api.get("/v1/user/me");
     return res.data.data;
 };
 

@@ -158,7 +158,11 @@ export class AuthController {
 
     res.cookie('refreshToken', (await tokens).refreshToken, cookieOptions);
 
-    return ApiResponseDto.success({ accessToken: (await tokens).accessToken, user }, 'Token refreshed successfully', HttpStatus.OK);
+    return ApiResponseDto.success({
+      accessToken: (await tokens).accessToken, user: plainToInstance(UserSummaryDto, user, {
+        excludeExtraneousValues: true,
+      })
+    }, 'Token refreshed successfully', HttpStatus.OK);
   }
 
   @Get('/google')
