@@ -1,5 +1,6 @@
 import axios from "axios";
 import type { AxiosError, InternalAxiosRequestConfig } from "axios";
+import { ValidationError } from "./auth/errors";
 
 const baseURL = import.meta.env.VITE_API_BASE_URL;
 
@@ -22,13 +23,20 @@ const refreshClient = axios.create({
 
 let refreshPromise: Promise<string> | null = null;
 
+type RefreshResponse = {
+  accessToken?: string;
+  data?: { accessToken: string }; // ApiResponseDto envelope
+};
+
 export const refreshAccessToken = (): Promise<string> => {
   if (!refreshPromise) {
     refreshPromise = refreshClient
-      .post<{ accessToken: string }>("/auth/refresh")
+      .post<RefreshResponse>("/auth/refresh")
       .then(({ data }) => {
-        setAccessToken(data.accessToken);
-        return data.accessToken;
+        const token = data.data?.accessToken ?? data.accessToken;
+        if (!token) throw new Error("No access token in refresh response.");
+        setAccessToken(token);
+        return token;
       })
       .catch((e) => {
         setAccessToken(null);
@@ -56,13 +64,20 @@ api.interceptors.request.use((config) => {
 type RetryConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
 const isAuthRoute = (url?: string) =>
-  !!url && /\/auth\/(signin|signup|refresh|logout)/.test(url);
+  !!url && /\/auth\/(signin|signup|verify-email|refresh|logout)/.test(url);
+
+type ApiErrorBody = {
+  message?: string | string[];
+  errors?: Record<string, string | string[]>;
+};
 
 api.interceptors.response.use(
   (res) => res,
-  async (err: AxiosError<{ message?: string | string[] }>) => {
+  async (err: AxiosError<ApiErrorBody>) => {
     const original = err.config as RetryConfig | undefined;
+    const data = err.response?.data;
 
+    // 401 → try one silent token refresh, then replay the request
     if (
       err.response?.status === 401 &&
       original &&
@@ -82,13 +97,29 @@ api.interceptors.response.use(
       }
     }
 
-    const raw = err.response?.data?.message;
+    // 400 with field-wise validation errors
+    if (
+      err.response?.status === 400 &&
+      data?.errors &&
+      typeof data.errors === "object" &&
+      !Array.isArray(data.errors)
+    ) {
+      const msg = Array.isArray(data.message)
+        ? data.message.join(", ")
+        : data.message;
+      return Promise.reject(
+        new ValidationError(msg ?? "Validation failed", data.errors),
+      );
+    }
+
+    // Everything else
+    const raw = data?.message;
     const message = Array.isArray(raw)
       ? raw.join(", ")
       : raw ||
-        (err.request && !err.response
-          ? "Cannot reach the server."
-          : err.message);
+      (err.request && !err.response
+        ? "Cannot reach the server."
+        : err.message);
     return Promise.reject(new Error(message));
   },
 );
