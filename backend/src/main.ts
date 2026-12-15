@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { GlobalResponseHandler } from './common/response/globalResponse.interceptor';
 import { AllExceptionsFilter } from './common/exceptions/globalHttp.exception';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import cookieParser from 'cookie-parser';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -33,6 +34,8 @@ async function bootstrap() {
       whitelist: true,
     }),
   );
+
+  app.use(cookieParser());
 
   app.useGlobalInterceptors(new GlobalResponseHandler());
   app.useGlobalFilters(new AllExceptionsFilter());

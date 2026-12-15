@@ -23,7 +23,7 @@ export const authService = {
   },
 
   verify: async (payload: { userId: string; code: string }) => {
-    const { data } = await api.post<{ accessToken: string }>(
+    const { data } = await api.post<{ accessToken: string, user: any }>(
       "v1/auth/verify-email",
       payload,
     );
