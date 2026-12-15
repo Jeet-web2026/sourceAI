@@ -6,6 +6,17 @@ import { useAppDispatch } from "../../../store";
 import { authService } from "../../../services/auth/auth";
 import { clearUser } from "../../../store/auth/authSlice";
 import { useCurrentUser } from "../../../hooks/useCurrentUser";
+import { Skeleton } from "../../ui/skeleton";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "../../ui/dropdown-menu";
+import { CreditCard, LogOut, Settings, User } from "lucide-react";
 
 const links = [
     { to: "/#features", label: "Features" },
@@ -48,7 +59,6 @@ export default function Navbar() {
         };
     }, [open]);
 
-    console.log(isPending, user);
 
 
     return (
@@ -80,24 +90,66 @@ export default function Navbar() {
                         ))}
                     </nav>
 
-                    <div className="flex items-center gap-3">
-                        {user ? (
+                    <div className="flex items-center gap-2">
+                        {isPending ? (
+                            <>
+                                <Skeleton className="hidden h-10 w-28 rounded-sm lg:block" />
+                                <div className="hidden items-center gap-3 lg:flex">
+                                    <Skeleton className="size-10 rounded-full" />
+                                </div>
+                            </>
+                        ) : user ? (
                             <>
                                 <Link to="/dashboard" className="hidden lg:block">
                                     <Button variant="outline" className="rounded-sm p-4 py-4.5 text-base">
                                         Dashboard
                                     </Button>
                                 </Link>
-                                <div className="hidden items-center gap-3 lg:flex">
-                                    <span
-                                        title={user.email}
-                                        className="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-400 text-sm font-semibold text-zinc-900"
-                                    >
-                                        {initials}
-                                    </span>
-                                    <Button variant="ghost" onClick={onLogout} className="text-base">
-                                        Sign out
-                                    </Button>
+                                <div className="hidden items-center lg:flex">
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger
+                                            aria-label="Open account menu"
+                                            className="bg-yellow-400 shadow-none px-4 py-1.5 cursor-pointer rounded-sm font-semibold"
+                                        >
+                                            {initials}
+                                        </DropdownMenuTrigger>
+
+                                        <DropdownMenuContent align="end" className="w-60 mt-5.5 rounded-sm">
+                                            <DropdownMenuGroup>
+                                                <DropdownMenuLabel className="font-normal">
+                                                    <p className="truncate text-sm font-medium text-zinc-900">{user.name}</p>
+                                                    <p className="truncate text-xs text-zinc-500">{user.email}</p>
+                                                </DropdownMenuLabel>
+                                            </DropdownMenuGroup>
+                                            <DropdownMenuSeparator />
+
+                                            <DropdownMenuGroup>
+                                                <DropdownMenuItem render={<Link to="/profile" />} className="cursor-pointer">
+                                                    <User className="size-4" />
+                                                    Profile
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem render={<Link to="/settings" />} className="cursor-pointer">
+                                                    <Settings className="size-4" />
+                                                    Settings
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem render={<Link to="/subscription" />} className="cursor-pointer">
+                                                    <CreditCard className="size-4" />
+                                                    Subscription
+                                                </DropdownMenuItem>
+                                            </DropdownMenuGroup>
+
+                                            <DropdownMenuSeparator />
+                                            <DropdownMenuGroup>
+                                                <DropdownMenuItem
+                                                    onClick={onLogout}
+                                                    className="cursor-pointer text-red-600 focus:text-red-600"
+                                                >
+                                                    <LogOut className="size-4" />
+                                                    Log out
+                                                </DropdownMenuItem>
+                                            </DropdownMenuGroup>
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
                                 </div>
                             </>
                         ) : (

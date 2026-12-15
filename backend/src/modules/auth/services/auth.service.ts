@@ -147,7 +147,7 @@ export class AuthService {
     let payload: { sub: string };
     try {
       payload = await this.jwtService.verifyAsync(token, {
-        secret: this.configService.getOrThrow("JWT_ACCESS_SECRET"),
+        secret: this.configService.getOrThrow("JWT_REFRESH_SECRET"),
       });
     } catch {
       throw new UnauthorizedException('Invalid or expired refresh token');

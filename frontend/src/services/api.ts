@@ -31,7 +31,7 @@ type RefreshResponse = {
 export const refreshAccessToken = (): Promise<string> => {
   if (!refreshPromise) {
     refreshPromise = refreshClient
-      .post<RefreshResponse>("/auth/v1/refresh")
+      .post<RefreshResponse>("/v1/auth/refresh-token")
       .then(({ data }) => {
         const token = data.data?.accessToken ?? data.accessToken;
         if (!token) throw new Error("No access token in refresh response.");

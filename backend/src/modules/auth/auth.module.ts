@@ -6,9 +6,10 @@ import { SendingEmailToUserListner } from '../../common/listner/sendingEmail.lis
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
+import { JwtStrategy } from './strategies/jwt.strategy';
 
 @Module({
-  providers: [AuthService, SendingEmailToUserListner],
+  providers: [AuthService, SendingEmailToUserListner, JwtStrategy],
   controllers: [AuthController],
   imports: [
     UserModule,
