@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import AuthLayout, { GoogleIcon, OrDivider } from "../../layouts/authLayout";
 import { Button } from "../../components/ui/button";
@@ -6,19 +6,44 @@ import { Label } from "../../components/ui/label";
 import { Input } from "../../components/ui/input";
 import { authService } from "../../services/auth/auth";
 import { setUser } from "../../store/auth/authSlice";
-import { useAppDispatch, useAppSelector } from "../../store";
+import { useAppDispatch } from "../../store";
+import { Loader2 } from "lucide-react";
+import { LoadingText } from "../../components/secondary/loadingText";
+
+const PENDING_KEY = "signin:pending";
+type Pending = { userId: string; email: string; message: string };
+
+const loadPending = (): Pending | null => {
+    try {
+        const raw = sessionStorage.getItem(PENDING_KEY);
+        return raw ? (JSON.parse(raw) as Pending) : null;
+    } catch {
+        return null;
+    }
+};
+
+const savePending = (p: Pending | null) => {
+    try {
+        if (p) sessionStorage.setItem(PENDING_KEY, JSON.stringify(p));
+        else sessionStorage.removeItem(PENDING_KEY);
+    } catch {
+    }
+};
+
+const SENDING_STEPS = ["Finding your account", "Sending your code", "Almost there"];
+const VERIFYING_STEPS = ["Checking your code", "Verifying your email", "Welcome back"];
 
 export default function SignIn() {
     const dispatch = useAppDispatch();
-    const user = useAppSelector((s) => s.auth.user);
     const navigate = useNavigate();
     const [email, setEmail] = useState("");
     const [code, setCode] = useState("");
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
-    const [sent, setSent] = useState(false);
+    const [pending, setPending] = useState<Pending | null>(loadPending);
+    const sent = !!pending;
 
-    const onSubmit = async (ev: React.FormEvent) => {
+    const onSubmit = async (ev: FormEvent) => {
         ev.preventDefault();
         if (!/^\S+@\S+\.\S+$/.test(email)) {
             setError("Enter a valid email address.");
@@ -28,8 +53,11 @@ export default function SignIn() {
         setLoading(true);
         try {
             const res = await authService.signIn({ email });
+
             dispatch(setUser(res.data));
-            setSent(true);
+            const next: Pending = { userId: res.data.id, email, message: res.message };
+            savePending(next);
+            setPending(next);
         } catch (e) {
             setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
         } finally {
@@ -37,21 +65,22 @@ export default function SignIn() {
         }
     };
 
-    const onVerify = async (ev: React.FormEvent) => {
+    const onVerify = async (ev: FormEvent) => {
         ev.preventDefault();
         if (!code.trim()) {
             setError("Enter the code from your email.");
             return;
         }
-        if (!user) {
+        if (!pending) {
             setError("Session expired. Enter your email again.");
-            setSent(false);
             return;
         }
         setError("");
         setLoading(true);
         try {
-            await authService.verify({ userId: user.id, code: code.trim() });
+            await authService.verify({ userId: pending.userId, code: code.trim() });
+
+            savePending(null);
             navigate("/", { replace: true });
         } catch (e) {
             setError(e instanceof Error ? e.message : "Invalid or expired code.");
@@ -65,7 +94,8 @@ export default function SignIn() {
     };
 
     const reset = () => {
-        setSent(false);
+        savePending(null);
+        setPending(null);
         setCode("");
         setError("");
     };
@@ -87,7 +117,11 @@ export default function SignIn() {
             {sent ? (
                 <form onSubmit={onVerify} noValidate className="space-y-5">
                     <div role="status" className="rounded-lg border border-yellow-400 bg-yellow-50 p-4 text-sm text-zinc-800">
-                        We sent a sign-in code to <span className="font-medium">{email}</span>.
+                        {pending?.message ?? (
+                                <>
+                                    We sent a verification code to <span className="font-medium">{pending?.email}</span>.
+                                </>
+                            )}
                         <button
                             type="button"
                             onClick={reset}
@@ -117,7 +151,14 @@ export default function SignIn() {
                         disabled={loading}
                         className="h-11 w-full bg-yellow-400 text-base text-zinc-900 hover:bg-yellow-500"
                     >
-                        {loading ? "Verifying…" : "Sign in"}
+                        {loading ? (
+                            <>
+                                <Loader2 className="animate-spin" />
+                                <LoadingText steps={VERIFYING_STEPS} />
+                            </>
+                        ) : (
+                            "Sign in"
+                        )}
                     </Button>
                 </form>
             ) : (
@@ -142,7 +183,14 @@ export default function SignIn() {
                         disabled={loading}
                         className="h-11 w-full bg-yellow-400 text-base text-zinc-900 hover:bg-yellow-500"
                     >
-                        {loading ? "Sending code…" : "Email me a sign-in code"}
+                        {loading ? (
+                            <>
+                                <Loader2 className="animate-spin" />
+                                <LoadingText steps={SENDING_STEPS} />
+                            </>
+                        ) : (
+                            "Email me a sign-in code"
+                        )}
                     </Button>
                 </form>
             )}

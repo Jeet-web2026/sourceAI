@@ -18,7 +18,6 @@ export default function Navbar() {
     const user = useAppSelector((s) => s.auth.user);
     const dispatch = useAppDispatch();
     const navigate = useNavigate();
-    console.log(user)
 
     const initials = user?.name
         .split(" ")

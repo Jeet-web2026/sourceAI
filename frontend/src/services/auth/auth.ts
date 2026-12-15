@@ -5,9 +5,20 @@ export interface SignInPayload {
   email: string;
 }
 
+export interface SignUpPayload {
+  name: string;
+  email: string;
+  password: string;
+}
+
 export const authService = {
   signIn: async (payload: SignInPayload) => {
     const { data } = await api.post<ApiResponse<User>>("/v1/auth/signin", payload);
+    return data;
+  },
+
+  signUp: async (payload: SignUpPayload) => {
+    const { data } = await api.post<ApiResponse<User>>("/v1/auth/signup", payload);
     return data;
   },
 
