@@ -1,5 +1,4 @@
 import { Controller, Get, HttpCode, HttpStatus, UseGuards } from "@nestjs/common";
-import { UserService } from "../services/user.service";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import { ApiStandardErrorResponses } from "../../auth/helper/auth-swagger.helper";
 import { JwtAuthGuard } from "../../auth/guard/jwt-auth.guard";
@@ -16,14 +15,13 @@ import { UserSummaryDto } from "../dtos/userSummary.dto";
     version: "1"
 })
 export class UserController {
-    constructor(private userService: UserService) { }
 
     @Get('/me')
     @ApiBearerAuth()
     @UseGuards(JwtAuthGuard)
     @HttpCode(HttpStatus.OK)
     @ApiOperation({ summary: 'Fetch current user data' })
-    public async me(@CurrentUser() user: User) {
+    public me(@CurrentUser() user: User) {
         return ApiResponseDto.success(
             plainToInstance(UserSummaryDto, user, { excludeExtraneousValues: true }),
             'Current user fetched successfully',
