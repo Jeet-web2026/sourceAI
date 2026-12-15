@@ -4,6 +4,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { SignInRequestDto } from '../dtos/signinRequest.dto';
 import { UserService } from '../../user/services/user.service';
@@ -49,7 +50,7 @@ export class AuthService {
     @Inject(REDIS_CLIENT) private readonly redis: Redis,
     private readonly configService: ConfigService,
     private readonly jwtService: JwtService,
-  ) {}
+  ) { }
 
   public async signIn(signInDto: SignInRequestDto) {
     const user = await this.userService.findOne(undefined, signInDto.email);
@@ -140,6 +141,26 @@ export class AuthService {
     this.sendEmail(user, verificationToken);
 
     return user;
+  }
+
+  public async refreshTokens(token: string) {
+    let payload: { sub: string };
+    try {
+      payload = await this.jwtService.verifyAsync(token, {
+        secret: this.configService.getOrThrow("JWT_ACCESS_SECRET"),
+      });
+    } catch {
+      throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+
+    const user = await this.userService.findOne(payload.sub, undefined);
+    if (!user) throw new NotFoundException('User not found');
+
+    const tokens = this.generateAuthTokens(user);
+
+    return {
+      tokens, user
+    };
   }
 
   private async savedataInRedis(createdUser: User, verificationToken: string) {

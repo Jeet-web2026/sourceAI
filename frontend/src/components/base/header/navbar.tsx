@@ -2,9 +2,10 @@ import { Link, useNavigate } from "react-router";
 import { Button } from "../../ui/button";
 import Logo from "./logo";
 import { useEffect, useState } from "react";
-import { useAppDispatch, useAppSelector } from "../../../store";
+import { useAppDispatch } from "../../../store";
 import { authService } from "../../../services/auth/auth";
 import { clearUser } from "../../../store/auth/authSlice";
+import { useCurrentUser } from "../../../hooks/useCurrentUser";
 
 const links = [
     { to: "/#features", label: "Features" },
@@ -15,13 +16,13 @@ const links = [
 
 export default function Navbar() {
     const [open, setOpen] = useState(false);
-    const user = useAppSelector((s) => s.auth.user);
     const dispatch = useAppDispatch();
     const navigate = useNavigate();
+    const { data: user, isPending } = useCurrentUser();
 
     const initials = user?.name
-        .split(" ")
-        .map((n) => n[0])
+        ?.split(" ")
+        .map((n: string) => n[0])
         .join("")
         .slice(0, 2)
         .toUpperCase();
@@ -46,6 +47,9 @@ export default function Navbar() {
             document.body.style.overflow = prevOverflow;
         };
     }, [open]);
+
+    console.log(isPending, user);
+
 
     return (
         <>

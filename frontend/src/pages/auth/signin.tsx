@@ -9,6 +9,8 @@ import { setUser } from "../../store/auth/authSlice";
 import { useAppDispatch } from "../../store";
 import { Loader2 } from "lucide-react";
 import { LoadingText } from "../../components/secondary/loadingText";
+import { useQueryClient } from "@tanstack/react-query";
+import { ME_KEY } from "../../hooks/useCurrentUser";
 
 const PENDING_KEY = "signin:pending";
 type Pending = { userId: string; email: string; message: string };
@@ -42,6 +44,7 @@ export default function SignIn() {
     const [loading, setLoading] = useState(false);
     const [pending, setPending] = useState<Pending | null>(loadPending);
     const sent = !!pending;
+    const queryClient = useQueryClient();
 
     const onSubmit = async (ev: FormEvent) => {
         ev.preventDefault();
@@ -78,8 +81,8 @@ export default function SignIn() {
         setError("");
         setLoading(true);
         try {
-            await authService.verify({ userId: pending.userId, code: code.trim() });
-
+            const res = await authService.verify({ userId: pending.userId, code: code.trim() });
+            queryClient.setQueryData(ME_KEY, res.user);
             savePending(null);
             navigate("/", { replace: true });
         } catch (e) {
@@ -118,10 +121,10 @@ export default function SignIn() {
                 <form onSubmit={onVerify} noValidate className="space-y-5">
                     <div role="status" className="rounded-lg border border-yellow-400 bg-yellow-50 p-4 text-sm text-zinc-800">
                         {pending?.message ?? (
-                                <>
-                                    We sent a verification code to <span className="font-medium">{pending?.email}</span>.
-                                </>
-                            )}
+                            <>
+                                We sent a verification code to <span className="font-medium">{pending?.email}</span>.
+                            </>
+                        )}
                         <button
                             type="button"
                             onClick={reset}

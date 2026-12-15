@@ -5,7 +5,9 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Req,
   Res,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { SignInRequestDto } from '../dtos/signinRequest.dto';
@@ -23,6 +25,7 @@ import { VerifyEmailDto } from '../dtos/verifyEmail.dto';
 import { CookieOptions } from 'express';
 import * as express from 'express';
 import { ApiResponseDto } from '../../../common/dto/api-response.dto';
+import { ConfigService } from '@nestjs/config';
 
 export class SignInResponseDto {
   @ApiProperty({ example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' })
@@ -36,7 +39,7 @@ export class SignInResponseDto {
   version: '1',
 })
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(private readonly authService: AuthService, private readonly configService: ConfigService) { }
 
   @Post('/signin')
   @HttpCode(HttpStatus.OK)
@@ -88,7 +91,7 @@ export class AuthController {
     const { accessToken, refreshToken, user } =
       await this.authService.verifyEmail(verifyEmailDto);
 
-    const isProduction = process.env.NODE_ENV === 'production';
+    const isProduction = this.configService.get<String>("NODE_ENV") === 'production';
     const cookieOptions: CookieOptions = {
       httpOnly: true,
       secure: isProduction,
@@ -131,6 +134,31 @@ export class AuthController {
       'Verification email resent successfully',
       HttpStatus.OK,
     );
+  }
+
+  @Post('/refresh-token')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Issue a new access token using the refresh token cookie' })
+  public async getRefreshToken(
+    @Req() req: express.Request,
+    @Res({ passthrough: true }) res: express.Response,
+  ) {
+    const token = req.cookies?.refreshToken as string | undefined;
+    if (!token) throw new UnauthorizedException('Refresh token missing');
+
+    const { tokens, user } = await this.authService.refreshTokens(token);
+    const isProduction = this.configService.get<String>("NODE_ENV") === 'production';
+    const cookieOptions: CookieOptions = {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: isProduction ? 'none' : 'lax',
+      path: '/api/v1/auth',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    };
+
+    res.cookie('refreshToken', (await tokens).refreshToken, cookieOptions);
+
+    return ApiResponseDto.success({ accessToken: (await tokens).accessToken, user }, 'Token refreshed successfully', HttpStatus.OK);
   }
 
   @Get('/google')
