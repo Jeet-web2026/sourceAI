@@ -82,7 +82,6 @@ export default function SignUp() {
         setLoading(true);
         try {
             const res = await authService.signUp({ name, email, password });
-            dispatch(setUser(res.data));
             const next: Pending = { userId: res.data.id, email, message: res.message };
             savePending(next);
             setPending(next);
@@ -110,7 +109,8 @@ export default function SignUp() {
         setErrors({});
         setLoading(true);
         try {
-            await authService.verify({ userId: pending.userId, code: code.trim() });
+            const res = await authService.verify({ userId: pending.userId, code: code.trim() });
+            dispatch(setUser(res));
             savePending(null);
             navigate("/dashboard", { replace: true });
         } catch (e) {

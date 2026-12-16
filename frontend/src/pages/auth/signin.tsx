@@ -82,7 +82,7 @@ export default function SignIn() {
         setLoading(true);
         try {
             const res = await authService.verify({ userId: pending.userId, code: code.trim() });
-            queryClient.setQueryData(ME_KEY, res.user);
+            queryClient.setQueryData(ME_KEY, res);
             savePending(null);
             navigate("/dashboard", { replace: true });
         } catch (e) {
