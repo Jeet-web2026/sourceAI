@@ -54,7 +54,7 @@ export function DashboardSidebar() {
                 </Link>
             </SidebarHeader>
 
-            <SidebarContent className="bg-white mt-5">
+            <SidebarContent className="bg-white pt-2">
                 <SidebarGroup>
                     <SidebarGroupContent>
                         <SidebarMenu>
