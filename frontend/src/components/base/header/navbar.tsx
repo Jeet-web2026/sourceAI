@@ -31,13 +31,6 @@ export default function Navbar() {
     const navigate = useNavigate();
     const { data: user, isPending } = useCurrentUser();
 
-    const initials = user?.name
-        ?.split(" ")
-        .map((n: string) => n[0])
-        .join("")
-        .slice(0, 2)
-        .toUpperCase();
-
     const onLogout = async () => {
         setOpen(false);
         await authService.logout();
