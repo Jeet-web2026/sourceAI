@@ -4,14 +4,14 @@ import NotFoundPage from "../pages/notFountPage";
 import LandinPage from "../pages/landingPage";
 import SignIn from "../pages/auth/signin";
 import SignUp from "../pages/auth/signup";
-import ComingSoonPage from "../pages/comingSoonPage";
+import { Dashboard } from "../pages/dashboard/dashboard";
 
 export const router = createBrowserRouter([
     {
         element: <BaseLayout />,
         children: [{ index: true, element: <LandinPage /> },
         {
-            path: "dashboard", element: <ComingSoonPage feature="Dashboard" />
+            path: "dashboard", element: <Dashboard />
         }
         ],
     },
