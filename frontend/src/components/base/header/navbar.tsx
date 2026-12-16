@@ -88,7 +88,7 @@ export default function Navbar() {
                             <>
                                 <Skeleton className="hidden h-10 w-28 rounded-sm lg:block" />
                                 <div className="hidden items-center gap-3 lg:flex">
-                                    <Skeleton className="size-10 rounded-full" />
+                                    <Skeleton className="size-10 rounded-sm" />
                                 </div>
                             </>
                         ) : user ? (
