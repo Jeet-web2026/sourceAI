@@ -34,7 +34,7 @@ export function DashboardSidebar() {
 
     return (
         <Sidebar className="[&_[data-sidebar=sidebar]]:bg-white">
-            <SidebarHeader className="bg-white px-4 py-4 border-b">
+            <SidebarHeader className="bg-white px-4 py-[9.2px] border-b">
                 <Link to={"/"} className="flex items-center gap-2">
                     <div>
                         <LogoMark />
