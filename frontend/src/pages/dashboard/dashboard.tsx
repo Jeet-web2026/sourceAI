@@ -21,12 +21,15 @@ type PaymentMethod = { brand: string; last4: string; expires: string };
 const credits = { used: 120, total: 500 };
 const documentCount = 24;
 const paymentMethod: PaymentMethod | null = { brand: "Visa", last4: "4242", expires: "08/28" };
-const history: LedgerEntry[] = [
-    { id: "1", date: "2026-12-15", activity: "Q3-financial-report.pdf", type: "used", credits: 12 },
-    { id: "2", date: "2026-12-14", activity: "Credit top-up · $10.00", type: "added", credits: 500 },
-    { id: "3", date: "2026-12-12", activity: "employee-handbook.docx", type: "used", credits: 8 },
-    { id: "4", date: "2026-12-10", activity: "product-roadmap.pdf", type: "used", credits: 20 },
-    { id: "5", date: "2026-12-01", activity: "Credit top-up · $10.00", type: "added", credits: 500 },
+
+export const MOCK_LEDGER: LedgerEntry[] = [
+    { id: "1", date: "2026-12-14T10:22:00Z", activity: "Uploaded Q3-financial-report.pdf", type: "used", credits: 5 },
+    { id: "2", date: "2026-12-12T08:05:00Z", activity: "Credit pack purchase (100 credits)", type: "added", credits: 100 },
+    { id: "3", date: "2026-12-10T16:40:00Z", activity: "Asked 12 questions on employee-handbook.docx", type: "used", credits: 12 },
+    { id: "4", date: "2026-12-03T11:15:00Z", activity: "Uploaded vendor-contract.pdf", type: "used", credits: 4 },
+    { id: "5", date: "2026-11-28T09:00:00Z", activity: "Monthly free credits", type: "added", credits: 20 },
+    { id: "6", date: "2026-11-20T14:30:00Z", activity: "Summarized research-paper.pdf", type: "used", credits: 6 },
+    { id: "7", date: "2026-11-08T19:45:00Z", activity: "Credit pack purchase (50 credits)", type: "added", credits: 50 },
 ];
 
 function getGreeting(now = new Date()) {
@@ -74,7 +77,7 @@ function CardLink({
             >
                 <Icon className="size-4 shrink-0" />
                 {children}
-                
+
             </Link>
         </div>
     );
@@ -146,7 +149,7 @@ export const Dashboard = () => {
                     </StatCard>
                 </div>
 
-                <CreditHistoryTable entries={history} />
+                <CreditHistoryTable entries={MOCK_LEDGER} />
             </div>
         </DashboardLayout>
     );
