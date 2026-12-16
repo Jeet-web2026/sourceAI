@@ -1,6 +1,8 @@
-import { LayoutDashboard, Users, FileText, Settings } from "lucide-react";
+import { LayoutDashboard, FileText, Settings, CreditCard } from "lucide-react";
 import {
-    Sidebar, SidebarContent,
+    Sidebar,
+    SidebarContent,
+    SidebarFooter,
     SidebarGroup,
     SidebarGroupContent,
     SidebarHeader,
@@ -8,30 +10,45 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from "../../ui/sidebar";
-import { Link, useLocation } from "react-router";
-
-
+import { Link, useLocation, useNavigate } from "react-router";
+import { SidebarPremiumCard } from "./sidebar-premium-card";
+import LogoMark from "../header/logoMark";
 
 const menuItems = [
     { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-    { title: "Users", href: "/dashboard/users", icon: Users },
     { title: "Documents", href: "/dashboard/documents", icon: FileText },
+    { title: "Subscription", href: "/dashboard/subscription", icon: CreditCard },
     { title: "Settings", href: "/dashboard/settings", icon: Settings },
 ];
 
 export function DashboardSidebar() {
     const { pathname } = useLocation();
+    const navigate = useNavigate();
 
     const isActive = (href: string) =>
         href === "/dashboard" ? pathname === href : pathname.startsWith(href);
 
+    const handleLogout = () => {
+        navigate("/login");
+    };
+
     return (
         <Sidebar className="[&_[data-sidebar=sidebar]]:bg-white">
-            <SidebarHeader className="bg-white px-4 py-4">
-                <span className="text-lg font-semibold">My App</span>
+            <SidebarHeader className="bg-white px-4 py-4 border-b">
+                <Link to={"/"} className="flex items-center gap-2">
+                    <div>
+                        <LogoMark />
+                    </div>
+                    <div className="flex flex-col">
+                        <span className="font-serif text-[21px] leading-none font-bold">
+                            SourceSense
+                        </span>
+                        <span className="text-xs">Dashboard</span>
+                    </div>
+                </Link>
             </SidebarHeader>
 
-            <SidebarContent className="bg-white">
+            <SidebarContent className="bg-white mt-5">
                 <SidebarGroup>
                     <SidebarGroupContent>
                         <SidebarMenu>
@@ -56,6 +73,22 @@ export function DashboardSidebar() {
                     </SidebarGroupContent>
                 </SidebarGroup>
             </SidebarContent>
+
+            <SidebarFooter className="gap-3 bg-white p-3">
+                <SidebarPremiumCard used={120} total={500} />
+
+                <SidebarMenu>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton
+                            onClick={handleLogout}
+                            className="h-10 gap-3 rounded-lg px-3 text-neutral-700 hover:!bg-neutral-100 hover:text-neutral-900 cursor-pointer"
+                        >
+                            <i className="ri-shut-down-line"></i>
+                            <span className="text-sm">Log out</span>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                </SidebarMenu>
+            </SidebarFooter>
         </Sidebar>
     );
 }
