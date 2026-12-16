@@ -5,7 +5,6 @@ import {
     CreditCard,
     FileText,
     FolderOpen,
-    MoveUpRight,
     Plus,
     Settings2,
     Zap,
