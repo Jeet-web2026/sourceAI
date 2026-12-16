@@ -16,7 +16,7 @@ export class SendingEmailToUserListner {
     private readonly mailService: MailService,
   ) {}
 
-  @OnEvent(SendingEmailToUserEvent.eventName, { async: true })
+  @OnEvent(SendingEmailToUserEvent.eventName)
   async handleSendingEmailToUser(
     event: SendingEmailToUserEvent,
   ): Promise<void> {

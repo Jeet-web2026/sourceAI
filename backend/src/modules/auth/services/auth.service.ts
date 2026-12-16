@@ -22,6 +22,7 @@ import { ConfigService } from '@nestjs/config';
 import { VerifyEmailDto } from '../dtos/verifyEmail.dto';
 import { JwtService } from '@nestjs/jwt';
 import { User } from '../../user/model/user.entity';
+import { runInBackground } from '../../../common/utils/run-in-background';
 
 export interface EmailVerificationRedisData {
   userId: string;
@@ -50,7 +51,7 @@ export class AuthService {
     @Inject(REDIS_CLIENT) private readonly redis: Redis,
     private readonly configService: ConfigService,
     private readonly jwtService: JwtService,
-  ) { }
+  ) {}
 
   public async signIn(signInDto: SignInRequestDto) {
     const user = await this.userService.findOne(undefined, signInDto.email);
@@ -147,7 +148,7 @@ export class AuthService {
     let payload: { sub: string };
     try {
       payload = await this.jwtService.verifyAsync(token, {
-        secret: this.configService.getOrThrow("JWT_REFRESH_SECRET"),
+        secret: this.configService.getOrThrow('JWT_REFRESH_SECRET'),
       });
     } catch {
       throw new UnauthorizedException('Invalid or expired refresh token');
@@ -159,7 +160,8 @@ export class AuthService {
     const tokens = this.generateAuthTokens(user);
 
     return {
-      tokens, user
+      tokens,
+      user,
     };
   }
 
@@ -181,14 +183,17 @@ export class AuthService {
   }
 
   private sendEmail(createdUser: User, verificationToken: string) {
-    this.eventService.emit(
-      SendingEmailToUserEvent.eventName,
-      new SendingEmailToUserEvent(
-        createdUser.id,
-        createdUser.email,
-        createdUser.name,
-        verificationToken,
+    runInBackground(
+      this.eventService.emitAsync(
+        SendingEmailToUserEvent.eventName,
+        new SendingEmailToUserEvent(
+          createdUser.id,
+          createdUser.email,
+          createdUser.name,
+          verificationToken,
+        ),
       ),
+      'verification email',
     );
   }
 
