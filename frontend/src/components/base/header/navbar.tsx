@@ -105,13 +105,13 @@ export default function Navbar() {
                                         Dashboard
                                     </Button>
                                 </Link>
-                                <div className="hidden items-center lg:flex">
+                                <div className="items-center">
                                     <DropdownMenu>
                                         <DropdownMenuTrigger
                                             aria-label="Open account menu"
-                                            className="bg-yellow-400 shadow-none px-4 py-1.5 cursor-pointer rounded-sm font-semibold"
+                                            className="shadow-none text-xl border px-1.5 bg-slate-950 text-white py-0.5 cursor-pointer rounded-sm"
                                         >
-                                            {initials}
+                                            <i className="ri-user-3-line"></i>
                                         </DropdownMenuTrigger>
 
                                         <DropdownMenuContent align="end" className="w-60 mt-5.5 rounded-sm">
