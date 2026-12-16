@@ -84,7 +84,7 @@ export default function SignIn() {
             const res = await authService.verify({ userId: pending.userId, code: code.trim() });
             queryClient.setQueryData(ME_KEY, res.user);
             savePending(null);
-            navigate("/", { replace: true });
+            navigate("/dashboard", { replace: true });
         } catch (e) {
             setError(e instanceof Error ? e.message : "Invalid or expired code.");
         } finally {

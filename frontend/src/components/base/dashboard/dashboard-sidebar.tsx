@@ -29,7 +29,7 @@ export function DashboardSidebar() {
         href === "/dashboard" ? pathname === href : pathname.startsWith(href);
 
     const handleLogout = () => {
-        navigate("/login");
+        navigate("/signin");
     };
 
     return (

@@ -112,7 +112,7 @@ export default function SignUp() {
         try {
             await authService.verify({ userId: pending.userId, code: code.trim() });
             savePending(null);
-            navigate("/", { replace: true });
+            navigate("/dashboard", { replace: true });
         } catch (e) {
             setErrors(toErrors(e));
         } finally {
