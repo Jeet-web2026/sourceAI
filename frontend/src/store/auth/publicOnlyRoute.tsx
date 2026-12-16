@@ -4,17 +4,14 @@ import {
     selectIsAuthenticated,
     selectIsAuthChecked,
 } from "./authSlice";
+import { FullPageLoader } from "../../pages/common/fullpageLoader";
 
 export function PublicOnlyRoute() {
     const isAuthenticated = useSelector(selectIsAuthenticated);
     const isAuthChecked = useSelector(selectIsAuthChecked);
 
     if (!isAuthChecked) {
-        return (
-            <div className="flex h-screen items-center justify-center text-sm text-neutral-500">
-                Loading...
-            </div>
-        );
+        return <FullPageLoader />;
     }
 
     if (isAuthenticated) {

@@ -38,7 +38,7 @@ export function FullPageLoader() {
                     aria-hidden="true"
                     className="mt-6 select-none bg-gradient-to-b from-zinc-800 to-zinc-200 bg-clip-text text-8xl font-semibold leading-none tracking-tight text-transparent sm:text-9xl"
                 >
-                    Wait
+                    Just a minute
                 </p>
 
                 <h1 className="-mt-3 text-2xl font-semibold tracking-tight text-zinc-900 sm:text-3xl">

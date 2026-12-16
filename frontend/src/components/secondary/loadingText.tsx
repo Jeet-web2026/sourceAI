@@ -15,5 +15,5 @@ export function LoadingText({ steps, interval = 1000 }: LoadingTextProps) {
         return () => clearInterval(id);
     }, [steps.length, interval]);
 
-    return <span key={step} className="animate-in fade-in duration-300">{steps[step]}…</span>;
+    return <span key={step} className="animate-in fade-in duration-300">{steps[step]}</span>;
 }

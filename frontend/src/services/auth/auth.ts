@@ -29,14 +29,14 @@ export const authService = {
     return data;
   },
 
-  verify: async (payload: { userId: string; code: string }) => {
-    const { data } = await api.post<{ accessToken: string; user: User }>(
-      "/v1/auth/verify-email",
-      payload,
-    );
-    setAccessToken(data.accessToken);
+  verify: async (payload: { userId: string; code: string }): Promise<User> => {
+    const { data } = await api.post<
+      ApiResponse<{ accessToken: string; user: User }>
+    >("/v1/auth/verify-email", payload);
+    const { accessToken, user } = data.data;
+    setAccessToken(accessToken);
     restorePromise = null;
-    return data;
+    return user;
   },
 
   restoreSession: (): Promise<User | null> => {
@@ -46,7 +46,7 @@ export const authService = {
           await refreshAccessToken();
           const { data } = await api.get<ApiResponse<User>>("/v1/user/me");
           return data.data;
-        } catch {
+        } catch (e) {
           return null;
         }
       })();
