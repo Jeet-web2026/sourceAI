@@ -9,7 +9,14 @@ import {
   Res,
   UnauthorizedException,
 } from '@nestjs/common';
-import { ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
+import {
+  ApiCookieAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiProperty,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { SignInRequestDto } from '../dtos/signinRequest.dto';
 import { AuthService } from '../services/auth.service';
 import { SuccessMessage } from '../../../common/enums/responseMessages.enum';
@@ -26,6 +33,7 @@ import { CookieOptions } from 'express';
 import * as express from 'express';
 import { ApiResponseDto } from '../../../common/dto/api-response.dto';
 import { ConfigService } from '@nestjs/config';
+import { LogoutResponseDto } from '../dtos/logout-response.dto';
 
 export class SignInResponseDto {
   @ApiProperty({ example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' })
@@ -39,7 +47,10 @@ export class SignInResponseDto {
   version: '1',
 })
 export class AuthController {
-  constructor(private readonly authService: AuthService, private readonly configService: ConfigService) { }
+  constructor(
+    private readonly authService: AuthService,
+    private readonly configService: ConfigService,
+  ) {}
 
   @Post('/signin')
   @HttpCode(HttpStatus.OK)
@@ -91,16 +102,10 @@ export class AuthController {
     const { accessToken, refreshToken, user } =
       await this.authService.verifyEmail(verifyEmailDto);
 
-    const isProduction = this.configService.get<String>("NODE_ENV") === 'production';
-    const cookieOptions: CookieOptions = {
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
-      path: '/api/v1/auth',
+    res.cookie('refreshToken', refreshToken, {
+      ...this.getRefreshCookieOptions(),
       maxAge: 7 * 24 * 60 * 60 * 1000,
-    };
-
-    res.cookie('refreshToken', refreshToken, cookieOptions);
+    });
 
     return ApiResponseDto.success(
       {
@@ -138,7 +143,9 @@ export class AuthController {
 
   @Post('/refresh-token')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Issue a new access token using the refresh token cookie' })
+  @ApiOperation({
+    summary: 'Issue a new access token using the refresh token cookie',
+  })
   public async getRefreshToken(
     @Req() req: express.Request,
     @Res({ passthrough: true }) res: express.Response,
@@ -147,7 +154,8 @@ export class AuthController {
     if (!token) throw new UnauthorizedException('Refresh token missing');
 
     const { tokens, user } = await this.authService.refreshTokens(token);
-    const isProduction = this.configService.get<String>("NODE_ENV") === 'production';
+    const isProduction =
+      this.configService.get<String>('NODE_ENV') === 'production';
     const cookieOptions: CookieOptions = {
       httpOnly: true,
       secure: isProduction,
@@ -158,11 +166,16 @@ export class AuthController {
 
     res.cookie('refreshToken', (await tokens).refreshToken, cookieOptions);
 
-    return ApiResponseDto.success({
-      accessToken: (await tokens).accessToken, user: plainToInstance(UserSummaryDto, user, {
-        excludeExtraneousValues: true,
-      })
-    }, 'Token refreshed successfully', HttpStatus.OK);
+    return ApiResponseDto.success(
+      {
+        accessToken: (await tokens).accessToken,
+        user: plainToInstance(UserSummaryDto, user, {
+          excludeExtraneousValues: true,
+        }),
+      },
+      'Token refreshed successfully',
+      HttpStatus.OK,
+    );
   }
 
   @Get('/google')
@@ -170,5 +183,35 @@ export class AuthController {
   @ApiEmptyEnvelopeOkResponse({ description: 'Google OAuth sign-in endpoint' })
   public signInGoogle() {
     return null;
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  @ApiCookieAuth('token')
+  @ApiOperation({
+    summary: 'Log out the current user',
+    description:
+      'Clears the httpOnly auth cookies (token and refreshToken). Revoke the refresh token in your store here if you persist it.',
+  })
+  @ApiOkResponse({ description: 'User logged out', type: LogoutResponseDto })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid session' })
+  public logout(
+    @Res({ passthrough: true }) res: express.Response,
+  ): LogoutResponseDto {
+    res.clearCookie('refreshToken', this.getRefreshCookieOptions());
+
+    return ApiResponseDto.success({}, 'Loggedout successfully', HttpStatus.OK);
+  }
+
+  private getRefreshCookieOptions(): CookieOptions {
+    const isProduction =
+      this.configService.get<string>('NODE_ENV') === 'production';
+
+    return {
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: isProduction ? 'none' : 'lax',
+      path: '/api/v1/auth',
+    };
   }
 }

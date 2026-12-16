@@ -1,16 +1,16 @@
 import { RouterProvider } from 'react-router'
 import './App.css'
 import { router } from './app/router'
-import { Provider } from 'react-redux'
-import { store } from './store'
+import { useDispatch } from 'react-redux'
+import { useEffect } from 'react'
+import { authService } from './services/auth/auth'
+import { setUser } from './store/auth/authSlice'
 
-function App() {
+export default function App() {
+  const dispatch = useDispatch();
 
-  return (
-    <Provider store={store}>
-      <RouterProvider router={router} />
-    </Provider>
-  )
+  useEffect(() => {
+    authService.restoreSession().then((user) => dispatch(setUser(user)));
+  }, [dispatch]);
+  return <RouterProvider router={router} />;
 }
-
-export default App

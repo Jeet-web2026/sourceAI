@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { Button } from "../../ui/button";
 import Logo from "./logo";
 import { useEffect, useState } from "react";
@@ -17,6 +17,7 @@ import {
     DropdownMenuTrigger,
 } from "../../ui/dropdown-menu";
 import { CreditCard, LogOut, Settings, User } from "lucide-react";
+import { api } from "../../../services/api";
 
 const links = [
     { to: "/#features", label: "Features" },
@@ -28,14 +29,20 @@ const links = [
 export default function Navbar() {
     const [open, setOpen] = useState(false);
     const dispatch = useAppDispatch();
-    const navigate = useNavigate();
     const { data: user, isPending } = useCurrentUser();
 
     const onLogout = async () => {
         setOpen(false);
-        await authService.logout();
-        dispatch(clearUser());
-        navigate("/", { replace: true });
+
+        try {
+            await authService.logout();
+        } catch {
+        } finally {
+            localStorage.removeItem("accessToken");
+            delete api.defaults.headers.common.Authorization;
+            dispatch(clearUser());
+            window.location.replace("/");
+        }
     };
 
     useEffect(() => {
