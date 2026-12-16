@@ -8,7 +8,7 @@ export function ProtectedRoute() {
     const isAuthChecked = useSelector(selectIsAuthChecked);
     const location = useLocation();
 
-    if (true) {
+    if (!isAuthChecked) {
         return <FullPageLoader />;
     }
 
