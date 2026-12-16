@@ -9,8 +9,6 @@ import { setUser } from "../../store/auth/authSlice";
 import { useAppDispatch } from "../../store";
 import { Loader2 } from "lucide-react";
 import { LoadingText } from "../../components/secondary/loadingText";
-import { useQueryClient } from "@tanstack/react-query";
-import { ME_KEY } from "../../hooks/useCurrentUser";
 
 const PENDING_KEY = "signin:pending";
 type Pending = { userId: string; email: string; message: string };
@@ -44,7 +42,6 @@ export default function SignIn() {
     const [loading, setLoading] = useState(false);
     const [pending, setPending] = useState<Pending | null>(loadPending);
     const sent = !!pending;
-    const queryClient = useQueryClient();
 
     const onSubmit = async (ev: FormEvent) => {
         ev.preventDefault();
@@ -56,8 +53,6 @@ export default function SignIn() {
         setLoading(true);
         try {
             const res = await authService.signIn({ email });
-
-            dispatch(setUser(res.data));
             const next: Pending = { userId: res.data.id, email, message: res.message };
             savePending(next);
             setPending(next);
@@ -82,7 +77,7 @@ export default function SignIn() {
         setLoading(true);
         try {
             const res = await authService.verify({ userId: pending.userId, code: code.trim() });
-            queryClient.setQueryData(ME_KEY, res);
+            dispatch(setUser(res));
             savePending(null);
             navigate("/dashboard", { replace: true });
         } catch (e) {
