@@ -93,7 +93,7 @@ export default function SignUp() {
     };
 
     const onGoogle = () => {
-        // TODO: redirect to your Google OAuth endpoint
+        window.location.href = `/`;
     };
 
     const onVerify = async (ev: FormEvent) => {
@@ -132,9 +132,17 @@ export default function SignUp() {
             <h1 className="text-3xl font-semibold tracking-tight text-zinc-900">Create your account</h1>
             <p className="mt-2 text-sm text-zinc-600">Start searching your team's knowledge for free.</p>
 
-            <Button type="button" variant="outline" onClick={onGoogle} className="mt-8 h-11 w-full gap-3 text-base">
+            <Button
+                type="button"
+                variant="outline"
+                onClick={onGoogle}
+                className="relative mt-8 h-11 w-full gap-3 text-base"
+            >
                 <GoogleIcon />
                 Continue with Google
+                <span className="absolute -right-5 -top-3 rounded-sm border border-yellow-400 bg-yellow-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-800">
+                    Beta
+                </span>
             </Button>
 
             <div className="my-6">
