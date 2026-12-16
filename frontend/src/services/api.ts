@@ -25,8 +25,13 @@ let refreshPromise: Promise<string> | null = null;
 
 type RefreshResponse = {
   accessToken?: string;
-  data?: { accessToken: string }; // ApiResponseDto envelope
+  data?: { accessToken: string };
 };
+
+const isSessionDead = (e: unknown) =>
+  !axios.isAxiosError(e) ||
+  e.response?.status === 401 ||
+  e.response?.status === 403;
 
 export const refreshAccessToken = (): Promise<string> => {
   if (!refreshPromise) {
@@ -39,7 +44,7 @@ export const refreshAccessToken = (): Promise<string> => {
         return token;
       })
       .catch((e) => {
-        setAccessToken(null);
+        if (isSessionDead(e)) setAccessToken(null);
         throw e;
       })
       .finally(() => {
@@ -77,7 +82,6 @@ api.interceptors.response.use(
     const original = err.config as RetryConfig | undefined;
     const data = err.response?.data;
 
-    // 401 → try one silent token refresh, then replay the request
     if (
       err.response?.status === 401 &&
       original &&
@@ -89,15 +93,19 @@ api.interceptors.response.use(
         const token = await refreshAccessToken();
         original.headers.Authorization = `Bearer ${token}`;
         return api(original);
-      } catch {
-        onAuthFailure?.();
+      } catch (refreshError) {
+        if (isSessionDead(refreshError)) {
+          onAuthFailure?.();
+          return Promise.reject(
+            new Error("Session expired. Please sign in again."),
+          );
+        }
         return Promise.reject(
-          new Error("Session expired. Please sign in again."),
+          new Error("Cannot reach the server. Please try again."),
         );
       }
     }
 
-    // 400 with field-wise validation errors
     if (
       err.response?.status === 400 &&
       data?.errors &&
@@ -112,14 +120,13 @@ api.interceptors.response.use(
       );
     }
 
-    // Everything else
     const raw = data?.message;
     const message = Array.isArray(raw)
       ? raw.join(", ")
       : raw ||
-      (err.request && !err.response
-        ? "Cannot reach the server."
-        : err.message);
+        (err.request && !err.response
+          ? "Cannot reach the server."
+          : err.message);
     return Promise.reject(new Error(message));
   },
 );

@@ -1,6 +1,7 @@
 import type { ApiResponse, User } from "../../types/authtypes";
 import { api, refreshAccessToken, setAccessToken } from "../api";
 
+let restorePromise: Promise<User | null> | null = null;
 export interface SignInPayload {
   email: string;
 }
@@ -13,31 +14,44 @@ export interface SignUpPayload {
 
 export const authService = {
   signIn: async (payload: SignInPayload) => {
-    const { data } = await api.post<ApiResponse<User>>("/v1/auth/signin", payload);
+    const { data } = await api.post<ApiResponse<User>>(
+      "/v1/auth/signin",
+      payload,
+    );
     return data;
   },
 
   signUp: async (payload: SignUpPayload) => {
-    const { data } = await api.post<ApiResponse<User>>("/v1/auth/signup", payload);
+    const { data } = await api.post<ApiResponse<User>>(
+      "/v1/auth/signup",
+      payload,
+    );
     return data;
   },
 
   verify: async (payload: { userId: string; code: string }) => {
-    const { data } = await api.post<{ accessToken: string, user: any }>(
-      "v1/auth/verify-email",
+    const { data } = await api.post<{ accessToken: string; user: User }>(
+      "/v1/auth/verify-email",
       payload,
     );
     setAccessToken(data.accessToken);
+    restorePromise = null;
     return data;
   },
 
-  restoreSession: async () => {
-    try {
-      await refreshAccessToken();
-      return true;
-    } catch {
-      return false;
+  restoreSession: (): Promise<User | null> => {
+    if (!restorePromise) {
+      restorePromise = (async () => {
+        try {
+          await refreshAccessToken();
+          const { data } = await api.get<ApiResponse<User>>("/v1/user/me");
+          return data.data;
+        } catch {
+          return null;
+        }
+      })();
     }
+    return restorePromise;
   },
 
   logout: async () => {
@@ -45,6 +59,7 @@ export const authService = {
       await api.post("/v1/auth/logout");
     } finally {
       setAccessToken(null);
+      restorePromise = null;
     }
   },
 };
