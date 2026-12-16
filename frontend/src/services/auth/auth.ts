@@ -42,7 +42,7 @@ export const authService = {
 
   logout: async () => {
     try {
-      await api.post("/auth/logout");
+      await api.post("/v1/auth/logout");
     } finally {
       setAccessToken(null);
     }

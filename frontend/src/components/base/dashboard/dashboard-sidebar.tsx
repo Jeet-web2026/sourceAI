@@ -13,6 +13,9 @@ import {
 import { Link, useLocation, useNavigate } from "react-router";
 import { SidebarPremiumCard } from "./sidebar-premium-card";
 import LogoMark from "../header/logoMark";
+import { authService } from "../../../services/auth/auth";
+import { useAppDispatch } from "../../../store";
+import { clearUser } from "../../../store/auth/authSlice";
 
 const menuItems = [
     { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -24,12 +27,15 @@ const menuItems = [
 export function DashboardSidebar() {
     const { pathname } = useLocation();
     const navigate = useNavigate();
+    const dispatch = useAppDispatch();
 
     const isActive = (href: string) =>
         href === "/dashboard" ? pathname === href : pathname.startsWith(href);
 
-    const handleLogout = () => {
-        navigate("/signin");
+    const handleLogout = async () => {
+        await authService.logout();
+        dispatch(clearUser());
+        navigate("/signin", { replace: true });
     };
 
     return (
