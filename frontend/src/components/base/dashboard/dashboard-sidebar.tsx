@@ -81,7 +81,7 @@ export function DashboardSidebar() {
             </SidebarContent>
 
             <SidebarFooter className="gap-3 bg-white p-3">
-                <SidebarPremiumCard used={120} total={500} />
+                <SidebarPremiumCard nextPlan="Premium" currentCredits={200} nextCredits={1500} />
 
                 <SidebarMenu>
                     <SidebarMenuItem>
