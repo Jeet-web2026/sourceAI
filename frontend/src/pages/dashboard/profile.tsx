@@ -105,10 +105,6 @@ export default function Profile() {
         setTimeout(() => setCopied(false), 2000);
     };
 
-    const handleAddMobile = () => {
-        console.log({ dial, mobile });
-    };
-
     const handleSaveDetails = (e: React.FormEvent) => {
         e.preventDefault();
         console.log({ ...details, dob });
