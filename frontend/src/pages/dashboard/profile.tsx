@@ -13,6 +13,7 @@ import { Calendar } from "../../components/ui/calendar";
 import { cn } from "cn";
 import { api } from "../../services/api";
 import FullScreenLoader from "../common/fullscreenLoader";
+import MobileVerification from "../auth/mobileNumberverification";
 
 
 const COUNTRIES = [
@@ -104,10 +105,6 @@ export default function Profile() {
         setTimeout(() => setCopied(false), 2000);
     };
 
-    const handleAddMobile = () => {
-        console.log({ dial, mobile });
-    };
-
     const handleSaveDetails = (e: React.FormEvent) => {
         e.preventDefault();
         console.log({ ...details, dob });
@@ -160,7 +157,7 @@ export default function Profile() {
                             <Label htmlFor="mobile" className="flex items-center gap-1.5">
                                 <Phone className="h-4 w-4" /> Mobile number
                             </Label>
-                            <div className="flex flex-col gap-2 sm:flex-row">
+                            <div className="flex flex-col gap-2 sm:flex-row sm:items-start md:items-center">
                                 <Select
                                     items={COUNTRIES.map((c) => ({ value: c.code, label: `${c.name} (${c.dial})` }))}
                                     value={country}
@@ -182,17 +179,15 @@ export default function Profile() {
                                     type="tel"
                                     inputMode="numeric"
                                     placeholder="Enter mobile number"
-                                    className="rounded-lg"
+                                    className="rounded-lg sm:flex-1"
                                     value={mobile}
                                     onChange={(e) => setMobile(e.target.value.replace(/\D/g, ""))}
                                 />
-                                <Button
-                                    className="rounded-lg"
-                                    onClick={handleAddMobile}
+                                <MobileVerification
+                                    key={`${dial}${mobile}`}
+                                    phoneNumber={`${dial}${mobile}`}
                                     disabled={mobile.length < 6}
-                                >
-                                    Add
-                                </Button>
+                                />
                             </div>
                         </div>
                     </CardContent>

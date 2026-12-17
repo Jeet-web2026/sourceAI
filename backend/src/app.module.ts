@@ -11,6 +11,7 @@ import { UserModule } from './modules/user/user.module';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { RedisModule } from './common/modules/redis.module';
 import { MailModule } from './common/modules/mail.module';
+import { NotificationModule } from './modules/notification/notification.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { MailModule } from './common/modules/mail.module';
     RedisModule,
     MailModule,
     UserModule,
+    NotificationModule,
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath:
