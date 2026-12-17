@@ -73,7 +73,7 @@ export default function LandingPage() {
 
                     {/* Actions */}
                     <div className="mt-[30px] flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
-                        <Link to={"/"} className="w-full">
+                        <Link to={"/dashboard/documents"} className="w-full">
                             <Button size="lg" className="group w-full h-[50px] px-5 text-[15px] rounded-sm">
                                 Upload your first document
                                 <ArrowRight
