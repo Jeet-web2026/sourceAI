@@ -78,7 +78,14 @@ export default function Profile() {
         };
     }, []);
 
-    const referralLink = `${window.location.origin}/signup?ref=1234`;
+    const [randomCode] = useState(() =>
+        Array.from({ length: 23 }, (_, i) =>
+            i === 0 ? 1 + Math.floor(Math.random() * 9) : Math.floor(Math.random() * 10)
+        ).join("")
+    );
+
+    const refCode = user?.signedUpAt ?? randomCode;
+    const referralLink = `${window.location.origin}/referomeone?ref=${encodeURIComponent(refCode)}`;
     const dial = COUNTRIES.find((c) => c.code === country)?.dial;
 
     const handleDetailChange = (e: React.ChangeEvent<HTMLInputElement>) =>
