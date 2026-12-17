@@ -124,15 +124,15 @@ export default function Navbar() {
                                             <DropdownMenuSeparator />
 
                                             <DropdownMenuGroup>
-                                                <DropdownMenuItem render={<Link to="/profile" />} className="cursor-pointer">
+                                                <DropdownMenuItem render={<Link to="/dashboard/profile" />} className="cursor-pointer">
                                                     <User className="size-4" />
                                                     Profile
                                                 </DropdownMenuItem>
-                                                <DropdownMenuItem render={<Link to="/settings" />} className="cursor-pointer">
+                                                <DropdownMenuItem render={<Link to="/dashboard/settings" />} className="cursor-pointer">
                                                     <Settings className="size-4" />
                                                     Settings
                                                 </DropdownMenuItem>
-                                                <DropdownMenuItem render={<Link to="/subscription" />} className="cursor-pointer">
+                                                <DropdownMenuItem render={<Link to="/dashboard/subscription" />} className="cursor-pointer">
                                                     <CreditCard className="size-4" />
                                                     Subscription
                                                 </DropdownMenuItem>

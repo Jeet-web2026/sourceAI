@@ -1,4 +1,4 @@
-import { LayoutDashboard, FileText, Settings, CreditCard } from "lucide-react";
+import { LayoutDashboard, FileText, Settings, CreditCard, User } from "lucide-react";
 import {
     Sidebar,
     SidebarContent,
@@ -21,6 +21,7 @@ const menuItems = [
     { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
     { title: "Documents", href: "/dashboard/documents", icon: FileText },
     { title: "Subscription", href: "/dashboard/subscription", icon: CreditCard },
+    { title: "Profile", href: "/dashboard/profile", icon: User },
     { title: "Settings", href: "/dashboard/settings", icon: Settings },
 ];
 
