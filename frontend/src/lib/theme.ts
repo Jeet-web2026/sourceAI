@@ -1,4 +1,4 @@
-export type Theme = "light" | "dark" | "system";
+export type Theme = "light" | "dark" | "system" | "custom";
 
 const KEY = "theme";
 const media = () => window.matchMedia("(prefers-color-scheme: dark)");
@@ -6,7 +6,7 @@ const media = () => window.matchMedia("(prefers-color-scheme: dark)");
 export function getTheme(): Theme {
     try {
         const saved = localStorage.getItem(KEY);
-        if (saved === "light" || saved === "dark" || saved === "system") return saved;
+        if (saved === "light" || saved === "dark" || saved === "system" || saved === "custom") return saved;
     } catch {
         // storage can be blocked; fall back to system
     }
