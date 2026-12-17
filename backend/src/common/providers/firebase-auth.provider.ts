@@ -8,7 +8,7 @@ export const FIREBASE_AUTH = Symbol("FIREBASE_AUTH");
 export const firebaseAuthProvider: Provider = {
     provide: FIREBASE_AUTH,
     inject: [ConfigService],
-    useFactory: async (config: ConfigService): Promise<Auth> => {
+    useFactory: (config: ConfigService): Auth => {
         const app =
             getApps()[0] ??
             initializeApp({
