@@ -1,3 +1,4 @@
+import { queryClient } from "../../lib/queryClient";
 import type { ApiResponse, User } from "../../types/authtypes";
 import { api, refreshAccessToken, setAccessToken } from "../api";
 
@@ -59,6 +60,7 @@ export const authService = {
       await api.post("/v1/auth/logout");
     } finally {
       setAccessToken(null);
+      queryClient.clear();
       restorePromise = null;
     }
   },
