@@ -34,8 +34,8 @@ export class NotificationService {
         return this.store.get(userId) ?? { ...DEFAULTS };
     }
 
-    async updatePreferences(userId: string, dto: UpdateNotificationDto): Promise<NotificationPreferences> {
-        const next = { ...(await this.getPreferences(userId)) };
+    updatePreferences(userId: string, dto: UpdateNotificationDto): NotificationPreferences {
+        const next = { ...(this.getPreferences(userId)) };
         if (dto.emailNotifications !== undefined) next.emailNotifications = dto.emailNotifications;
         if (dto.productUpdates !== undefined) next.productUpdates = dto.productUpdates;
         this.store.set(userId, next);
