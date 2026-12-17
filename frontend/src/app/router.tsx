@@ -8,6 +8,7 @@ import { Dashboard } from "../pages/dashboard/dashboard";
 import { PublicOnlyRoute } from "../store/auth/publicOnlyRoute";
 import { ProtectedRoute } from "../store/auth/protectedRoute";
 import ComingSoonPage from "../pages/comingSoonPage";
+import Profile from "../pages/dashboard/profile";
 
 export const router = createBrowserRouter([
     {
@@ -29,7 +30,7 @@ export const router = createBrowserRouter([
             { path: "/dashboard", element: <Dashboard /> },
             { path: "/dashboard/documents", element: <ComingSoonPage /> },
             { path: "/dashboard/subscription", element: <ComingSoonPage /> },
-            { path: "/dashboard/profile", element: <ComingSoonPage /> },
+            { path: "/dashboard/profile", element: <Profile /> },
             { path: "/dashboard/settings", element: <ComingSoonPage /> },
         ],
     },
