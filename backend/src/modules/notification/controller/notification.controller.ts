@@ -5,6 +5,7 @@ import { UpdateNotificationDto } from "../dtos/updatenotification.dto";
 import { ApiBadRequestResponse, ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from "@nestjs/swagger";
 import { NotificationPreferencesDto } from "../dtos/notification-preferences.dto";
 import { VerifyNotificationCodeDto } from "../dtos/verifynotificationcode.dto";
+import { AuthenticatedRequest } from "../../../common/types/authenticated-request";
 
 @ApiTags("Notification")
 @ApiBearerAuth()
@@ -17,7 +18,7 @@ export class NotificationController {
     @Get("preferences")
     @ApiOperation({ summary: "Get my notification preferences" })
     @ApiOkResponse({ type: NotificationPreferencesDto })
-    public getPreferences(@Req() req: any) {
+    public getPreferences(@Req() req: AuthenticatedRequest) {
         return this.notificationService.getPreferences(req.user.id);
     }
 
@@ -25,7 +26,7 @@ export class NotificationController {
     @ApiOperation({ summary: "Update my notification preferences" })
     @ApiOkResponse({ type: NotificationPreferencesDto })
     @ApiBadRequestResponse({ description: "Validation failed" })
-    public updatePreferences(@Req() req: any, @Body() dto: UpdateNotificationDto) {
+    public updatePreferences(@Req() req: AuthenticatedRequest, @Body() dto: UpdateNotificationDto) {
         return this.notificationService.updatePreferences(req.user.id, dto);
     }
 

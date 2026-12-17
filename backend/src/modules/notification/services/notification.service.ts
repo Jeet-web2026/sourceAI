@@ -30,7 +30,7 @@ export class NotificationService {
     }
 
 
-    async getPreferences(userId: string): Promise<NotificationPreferences> {
+    getPreferences(userId: string): NotificationPreferences {
         return this.store.get(userId) ?? { ...DEFAULTS };
     }
 
