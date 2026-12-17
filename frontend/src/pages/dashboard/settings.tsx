@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bell, Building2, Monitor, Moon, Palette, Sun, Trash2, UserPlus, X } from "lucide-react";
+import { Bell, Building2, Monitor, Moon, Palette, Sun, Trash2, UserPlus, Wrench, X } from "lucide-react";
 import DashboardLayout from "../../layouts/dashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
 import { Label } from "../../components/ui/label";
@@ -16,8 +16,10 @@ export default function Settings() {
     return (
         <DashboardLayout>
             <div className="mx-auto w-full space-y-6">
-                <AppearanceCard />
-                <NotificationsCard />
+                <div className="flex flex-col md:flex-row w-full gap-4">
+                    <AppearanceCard />
+                    <NotificationsCard />
+                </div>
                 <OrganisationCard />
                 <DeleteAccountCard />
             </div>
@@ -30,6 +32,7 @@ const THEMES = [
     { value: "light", label: "Light", icon: Sun },
     { value: "dark", label: "Dark", icon: Moon },
     { value: "system", label: "System", icon: Monitor },
+    { value: "custom", label: "Custom", icon: Wrench },
 ] as const;
 
 function AppearanceCard() {
@@ -41,7 +44,7 @@ function AppearanceCard() {
     };
 
     return (
-        <Card className="rounded-lg">
+        <Card className="rounded-lg w-full">
             <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg">
                     <Palette className="h-5 w-5" /> Appearance
@@ -49,7 +52,7 @@ function AppearanceCard() {
                 <CardDescription>Choose how the app looks to you</CardDescription>
             </CardHeader>
             <CardContent>
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3">
                     {THEMES.map(({ value, label, icon: Icon }) => (
                         <button
                             key={value}
@@ -57,7 +60,7 @@ function AppearanceCard() {
                             aria-pressed={theme === value}
                             onClick={() => choose(value)}
                             className={cn(
-                                "flex flex-col items-center gap-2 rounded-lg border p-4 text-sm font-medium transition-colors hover:bg-muted/40",
+                                "flex w-full flex-col items-center gap-2 rounded-lg border p-4 text-sm font-medium transition-colors hover:bg-muted/40",
                                 theme === value && "border-yellow-400 bg-yellow-400/10 ring-1 ring-yellow-400"
                             )}
                         >
@@ -84,7 +87,7 @@ function NotificationsCard() {
     const requestPermission = async () => setPermission(await Notification.requestPermission());
 
     return (
-        <Card className="rounded-lg">
+        <Card className="rounded-lg w-full">
             <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg">
                     <Bell className="h-5 w-5" /> Notifications
