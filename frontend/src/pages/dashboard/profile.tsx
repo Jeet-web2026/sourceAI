@@ -24,6 +24,13 @@ const COUNTRIES = [
     { code: "AU", dial: "+61", name: "Australia" },
     { code: "CA", dial: "+1", name: "Canada" },
 ];
+const GENDERS = [
+    { value: "male", label: "Male" },
+    { value: "female", label: "Female" },
+    { value: "other", label: "Other" },
+    { value: "na", label: "Prefer not to say" },
+];
+
 type ProfileUser = {
     email: string;
     id: string;
@@ -154,7 +161,11 @@ export default function Profile() {
                                 <Phone className="h-4 w-4" /> Mobile number
                             </Label>
                             <div className="flex flex-col gap-2 sm:flex-row">
-                                <Select value={country} onValueChange={(v) => v && setCountry(v)}>
+                                <Select
+                                    items={COUNTRIES.map((c) => ({ value: c.code, label: `${c.name} (${c.dial})` }))}
+                                    value={country}
+                                    onValueChange={(v) => v && setCountry(v)}
+                                >
                                     <SelectTrigger className="w-full rounded-lg sm:w-44">
                                         <SelectValue placeholder="Country" />
                                     </SelectTrigger>
@@ -241,18 +252,19 @@ export default function Profile() {
                                 <div className="space-y-2">
                                     <Label>Gender</Label>
                                     <Select
-                                        items={COUNTRIES.map((c) => ({ value: c.code, label: `${c.name} (${c.dial})` }))}
-                                        value={country}
-                                        onValueChange={(v) => v && setCountry(v)}
+                                        items={GENDERS}
+                                        value={details.gender || null}
+                                        onValueChange={(v) => setDetails((p) => ({ ...p, gender: v ?? "" }))}
                                     >
                                         <SelectTrigger className="rounded-lg w-full">
                                             <SelectValue placeholder="Select gender" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="male">Male</SelectItem>
-                                            <SelectItem value="female">Female</SelectItem>
-                                            <SelectItem value="other">Other</SelectItem>
-                                            <SelectItem value="na">Prefer not to say</SelectItem>
+                                            {GENDERS.map((g) => (
+                                                <SelectItem key={g.value} value={g.value}>
+                                                    {g.label}
+                                                </SelectItem>
+                                            ))}
                                         </SelectContent>
                                     </Select>
                                 </div>
