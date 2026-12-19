@@ -19,7 +19,7 @@ import { clearUser } from "../../../store/auth/authSlice";
 
 const menuItems = [
     { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-    { title: "Documents", href: "/dashboard/documents", icon: FileText },
+    { title: "Chat with Documents", href: "/dashboard/documents", icon: FileText },
     { title: "Subscription", href: "/dashboard/subscription", icon: CreditCard },
     { title: "Profile", href: "/dashboard/profile", icon: User },
     { title: "Settings", href: "/dashboard/settings", icon: Settings },
