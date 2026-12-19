@@ -2,8 +2,10 @@
 
 > Give it a document or a topic, then ask questions and get answers grounded in that source.
 
-![CI Backend](https://github.com/<your-username>/<repo>/actions/workflows/backend.yml/badge.svg)
-![CI Frontend](https://github.com/<your-username>/<repo>/actions/workflows/frontend.yml/badge.svg)
+![NestJS](https://img.shields.io/badge/NestJS-E0234E?logo=nestjs&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-000000?logo=shadcnui&logoColor=white)
 
 **Live demo:** _coming soon_ · **Status:** 🚧 In active development
 
