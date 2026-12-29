@@ -54,7 +54,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly configService: ConfigService,
-  ) { }
+  ) {}
 
   @Post('/signin')
   @HttpCode(HttpStatus.OK)
@@ -186,7 +186,7 @@ export class AuthController {
   @UseGuards(AuthGuard('google'))
   @ApiOperation({ summary: 'Initiate Google OAuth sign-in' })
   @ApiEmptyEnvelopeOkResponse({ description: 'Google OAuth sign-in endpoint' })
-  public signInWithGoogle() { }
+  public signInWithGoogle() {}
 
   @Get('google/callback')
   @UseGuards(AuthGuard('google'))

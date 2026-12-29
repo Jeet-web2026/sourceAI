@@ -65,4 +65,4 @@ import { PlanModule } from './modules/plans/plan.module';
   ],
   exports: [],
 })
-export class AppModule { }
+export class AppModule {}

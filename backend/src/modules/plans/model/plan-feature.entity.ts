@@ -1,24 +1,30 @@
-import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { Plans } from './plan.entity';
 
 @Entity('plan_features')
 export class PlanFeature {
-    @PrimaryGeneratedColumn('uuid')
-    id!: string;
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
 
-    @Column()
-    title!: string;
+  @Column()
+  title!: string;
 
-    @Column({ type: 'int', default: 0 })
-    sortOrder!: number;
+  @Column({ type: 'int', default: 0 })
+  sortOrder!: number;
 
-    @Column()
-    planId!: string;
+  @Column()
+  planId!: string;
 
-    @ManyToOne(() => Plans, (plan) => plan.features, {
-        nullable: false,
-        onDelete: 'CASCADE',
-    })
-    @JoinColumn({ name: 'planId' })
-    plan!: Plans;
+  @ManyToOne(() => Plans, (plan) => plan.features, {
+    nullable: false,
+    onDelete: 'CASCADE',
+  })
+  @JoinColumn({ name: 'planId' })
+  plan!: Plans;
 }
