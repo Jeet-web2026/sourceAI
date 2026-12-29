@@ -24,6 +24,7 @@ import { JwtService } from '@nestjs/jwt';
 import { User } from '../../user/model/user.entity';
 import { runInBackground } from '../../../common/utils/run-in-background';
 import { GoogleUser } from '../interfaces/googleuser.interface';
+import { UserRegisteredEvent } from '../../../common/events/user-registered.event';
 
 export interface EmailVerificationRedisData {
   userId: string;
@@ -52,7 +53,7 @@ export class AuthService {
     @Inject(REDIS_CLIENT) private readonly redis: Redis,
     private readonly configService: ConfigService,
     private readonly jwtService: JwtService,
-  ) {}
+  ) { }
 
   public async signIn(signInDto: SignInRequestDto) {
     const user = await this.userService.findOne(undefined, signInDto.email);
@@ -90,8 +91,10 @@ export class AuthService {
       existingUser = await this.userService.create({
         name: user.name,
         email: normalizedEmail,
-        password: `${time}${date}${month}${name}${random}`,
+        password: `${time}${date}${month}${name}${random}`
       });
+
+      await this.emitUserRegistered(existingUser.id);
     } else {
       await this.userService.update(existingUser.id, {
         lastLoginAt: new Date(),
@@ -163,6 +166,7 @@ export class AuthService {
     }
 
     await this.userService.markEmailAsVerified(userId);
+    await this.emitUserRegistered(userId);
     await this.redis.del(redisKey);
 
     const verifiedUser = {
@@ -210,6 +214,17 @@ export class AuthService {
       tokens,
       user,
     };
+  }
+
+  public async emitUserRegistered(userId: string): Promise<void> {
+    console.log("demo")
+    runInBackground(
+      this.eventService.emitAsync(
+        UserRegisteredEvent.NAME,
+        new UserRegisteredEvent(userId)
+      ),
+      'fresh registration',
+    );
   }
 
   private async savedataInRedis(createdUser: User, verificationToken: string) {
