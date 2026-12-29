@@ -46,8 +46,18 @@ async function bootstrap() {
     .setVersion('1.0')
     .addBearerAuth()
     .build();
+
   const documentFactory = () => SwaggerModule.createDocument(app, apiConfig);
-  SwaggerModule.setup('api/docs', app, documentFactory);
+
+  const SWAGGER_CDN = 'https://cdn.jsdelivr.net/npm/swagger-ui-dist@5';
+
+  SwaggerModule.setup('api/docs', app, documentFactory, {
+    customCssUrl: `${SWAGGER_CDN}/swagger-ui.css`,
+    customJs: [
+      `${SWAGGER_CDN}/swagger-ui-bundle.js`,
+      `${SWAGGER_CDN}/swagger-ui-standalone-preset.js`,
+    ],
+  });
 
   await app.listen(config.get<string>('PORT') ?? 3000);
 }
