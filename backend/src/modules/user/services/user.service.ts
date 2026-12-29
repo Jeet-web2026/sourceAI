@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -8,6 +9,7 @@ import { Repository } from 'typeorm';
 import { User } from '../model/user.entity';
 import bcrypt from 'bcrypt';
 import {
+  ErrorMessage,
   GeneralErrorMessage,
   NotfoundMessage,
 } from '../../../common/enums/responseMessages.enum';
@@ -35,26 +37,24 @@ export class UserService {
   }
 
   async findOne(id?: string, email?: string): Promise<User> {
-    if (id) {
-      const user = await this.userRepository.findOne({ where: { id } });
-      if (!user) {
-        throw new NotFoundException(NotfoundMessage.CREDENTIAL_MISMATCH);
-      }
-      return user;
+    if (!id && !email) {
+      throw new BadRequestException(GeneralErrorMessage.REQUIRED_FIELD_MISSING);
     }
 
-    if (email) {
-      const normalizedEmail = email.trim().toLowerCase();
-      const user = await this.userRepository.findOne({
-        where: { email: normalizedEmail },
-      });
-      if (!user) {
-        throw new NotFoundException(NotfoundMessage.CREDENTIAL_MISMATCH);
-      }
-      return user;
+    const user = await this.userRepository.findOne({
+      where: id ? { id } : { email: email },
+      withDeleted: true,
+    });
+
+    if (!user) {
+      throw new NotFoundException(NotfoundMessage.CREDENTIAL_MISMATCH);
     }
 
-    throw new BadRequestException(GeneralErrorMessage.REQUIRED_FIELD_MISSING);
+    if (user.deletedAt) {
+      throw new ForbiddenException(ErrorMessage.FORBIDDEN);
+    }
+
+    return user;
   }
 
   async create(dto: SignUpRequestDto): Promise<User> {

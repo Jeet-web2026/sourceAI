@@ -27,7 +27,13 @@ export const envSchema = z.object({
 
   FIREBASE_PROJECT_ID: z.string(),
   FIREBASE_CLIENT_EMAIL: z.string(),
-  FIREBASE_PRIVATE_KEY: z.string()
+  FIREBASE_PRIVATE_KEY: z.string(),
+
+  GOOGLE_CLIENT_ID: z.string().min(1, 'GOOGLE_CLIENT_ID is required'),
+  GOOGLE_CLIENT_SECRET: z.string().min(1, 'GOOGLE_CLIENT_SECRET is required'),
+  GOOGLE_CALLBACK_URL: z
+    .string()
+    .url('GOOGLE_CALLBACK_URL must be a valid URL'),
 });
 
 export type Env = z.infer<typeof envSchema>;
