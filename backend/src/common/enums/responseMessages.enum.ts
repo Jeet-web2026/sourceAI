@@ -10,6 +10,7 @@ export enum ErrorMessage {
   DEFAULT = 'An error occurred',
   USER_ALREADY_EXISTS = 'User with this credentials already exists',
   INVALID_VERIFICATION_CODE_OR_EXPIRED = 'Verification code is invalid or has expired',
+  FORBIDDEN = 'User with this credentials was deleted',
 }
 
 export enum NotfoundMessage {

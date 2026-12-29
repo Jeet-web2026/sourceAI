@@ -17,12 +17,13 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { SendingEmailToUserEvent } from '../../../common/events/sendingEmail.event';
 import { REDIS_CLIENT } from '../../../common/providers/redisClient.provider';
 import Redis from 'ioredis';
-import { randomInt, randomUUID } from 'crypto';
+import { randomBytes, randomInt, randomUUID } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import { VerifyEmailDto } from '../dtos/verifyEmail.dto';
 import { JwtService } from '@nestjs/jwt';
 import { User } from '../../user/model/user.entity';
 import { runInBackground } from '../../../common/utils/run-in-background';
+import { GoogleUser } from '../interfaces/googleuser.interface';
 
 export interface EmailVerificationRedisData {
   userId: string;
@@ -64,6 +65,52 @@ export class AuthService {
       return user;
     }
     return null;
+  }
+
+  async googleLogin(user: GoogleUser) {
+    const normalizedEmail = user.email.trim().toLowerCase();
+    let existingUser: User | null = null;
+
+    try {
+      existingUser = await this.userService.findOne(undefined, normalizedEmail);
+    } catch (error) {
+      if (!(error instanceof NotFoundException)) throw error;
+    }
+
+    if (!existingUser) {
+      const now = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+
+      const time = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+      const date = pad(now.getDate());
+      const month = pad(now.getMonth() + 1);
+      const name = user.name.replace(/\s+/g, '').slice(0, 10);
+      const random = randomBytes(16).toString('hex');
+
+      existingUser = await this.userService.create({
+        name: user.name,
+        email: normalizedEmail,
+        password: `${time}${date}${month}${name}${random}`,
+      });
+    } else {
+      await this.userService.update(existingUser.id, {
+        lastLoginAt: new Date(),
+        ...(!existingUser.isEmailVerified && {
+          isEmailVerified: true,
+          password: randomBytes(32).toString('hex'),
+        }),
+      });
+    }
+
+    const { ...safeUser } = {
+      ...existingUser,
+      isEmailVerified: true,
+    };
+
+    const { accessToken, refreshToken } =
+      await this.generateAuthTokens(safeUser);
+
+    return { accessToken, refreshToken, user: safeUser };
   }
 
   public async signUp(signUpDto: SignUpRequestDto) {

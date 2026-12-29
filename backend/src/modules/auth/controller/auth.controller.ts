@@ -8,6 +8,7 @@ import {
   Req,
   Res,
   UnauthorizedException,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiCookieAuth,
@@ -34,6 +35,8 @@ import * as express from 'express';
 import { ApiResponseDto } from '../../../common/dto/api-response.dto';
 import { ConfigService } from '@nestjs/config';
 import { LogoutResponseDto } from '../dtos/logout-response.dto';
+import { AuthGuard } from '@nestjs/passport';
+import { GoogleUser } from '../interfaces/googleuser.interface';
 
 export class SignInResponseDto {
   @ApiProperty({ example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' })
@@ -155,7 +158,7 @@ export class AuthController {
 
     const { tokens, user } = await this.authService.refreshTokens(token);
     const isProduction =
-      this.configService.get<String>('NODE_ENV') === 'production';
+      this.configService.get<string>('NODE_ENV') === 'production';
     const cookieOptions: CookieOptions = {
       httpOnly: true,
       secure: isProduction,
@@ -179,10 +182,29 @@ export class AuthController {
   }
 
   @Get('/google')
+  @UseGuards(AuthGuard('google'))
   @ApiOperation({ summary: 'Initiate Google OAuth sign-in' })
   @ApiEmptyEnvelopeOkResponse({ description: 'Google OAuth sign-in endpoint' })
-  public signInGoogle() {
-    return null;
+  public signInWithGoogle() {}
+
+  @Get('google/callback')
+  @UseGuards(AuthGuard('google'))
+  public async googleCallback(
+    @Req() req: express.Request,
+    @Res() res: express.Response,
+  ) {
+    const { accessToken, refreshToken } = await this.authService.googleLogin(
+      req.user as GoogleUser,
+    );
+
+    res.cookie('refreshToken', refreshToken, {
+      ...this.getRefreshCookieOptions(),
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    return res.redirect(
+      `${this.configService.getOrThrow<string>('FRONTEND_URI')}/auth/callback/accesstoken=${accessToken}`,
+    );
   }
 
   @Post('logout')
