@@ -12,6 +12,8 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 import { RedisModule } from './common/modules/redis.module';
 import { MailModule } from './common/modules/mail.module';
 import { NotificationModule } from './modules/notification/notification.module';
+import { PaymentsModule } from './modules/payments/payments.module';
+import { PlanModule } from './modules/plans/plan.module';
 
 @Module({
   imports: [
@@ -20,6 +22,8 @@ import { NotificationModule } from './modules/notification/notification.module';
     MailModule,
     UserModule,
     NotificationModule,
+    PaymentsModule,
+    PlanModule,
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath:
@@ -61,4 +65,4 @@ import { NotificationModule } from './modules/notification/notification.module';
   ],
   exports: [],
 })
-export class AppModule {}
+export class AppModule { }

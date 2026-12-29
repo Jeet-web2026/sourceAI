@@ -75,6 +75,7 @@ import {
 } from "../../../lib/pricing"
 import { cn } from "cn"
 import DashboardLayout from "../../../layouts/dashboardLayout"
+import { TopUpDialog } from "../../secondary/topupdialog"
 
 export type Invoice = {
     id: string
@@ -183,7 +184,6 @@ function pageList(current: number, total: number): (number | "…")[] {
 }
 
 const YELLOW_BTN = "bg-yellow-400 font-semibold text-neutral-950 hover:bg-yellow-300"
-// Explicit padding/gap so Card parts look the same on old and new shadcn versions.
 const CARD = "gap-0 rounded-lg border-neutral-200/70 bg-white py-0 shadow-none"
 const HEAD = "px-6 pb-0 pt-6"
 const BODY = "px-6 pb-6 pt-0"
@@ -205,7 +205,6 @@ function SubscriptionView({
     onCurrencyChange,
     onDownloadInvoice,
     onDownloadAll,
-    onTopUp,
     onHelp,
 }: Props) {
     const [plan, setPlan] = React.useState(data.plan)
@@ -415,9 +414,7 @@ function SubscriptionView({
                                         <span className="text-5xl font-semibold tracking-tight tabular-nums">{left}</span>
                                         <span className="text-neutral-400">/ {total}</span>
                                     </p>
-                                    <Button className={cn(YELLOW_BTN, "h-11 rounded-lg px-5")} onClick={onTopUp}>
-                                        Top up
-                                    </Button>
+                                    <TopUpDialog className={YELLOW_BTN} planCode="pro_monthly" />
                                 </div>
                                 <Progress
                                     value={pct}

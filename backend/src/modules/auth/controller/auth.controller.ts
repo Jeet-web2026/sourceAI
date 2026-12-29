@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiCookieAuth,
+  ApiFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiProperty,
@@ -53,7 +54,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly configService: ConfigService,
-  ) {}
+  ) { }
 
   @Post('/signin')
   @HttpCode(HttpStatus.OK)
@@ -185,10 +186,29 @@ export class AuthController {
   @UseGuards(AuthGuard('google'))
   @ApiOperation({ summary: 'Initiate Google OAuth sign-in' })
   @ApiEmptyEnvelopeOkResponse({ description: 'Google OAuth sign-in endpoint' })
-  public signInWithGoogle() {}
+  public signInWithGoogle() { }
 
   @Get('google/callback')
   @UseGuards(AuthGuard('google'))
+  @ApiOperation({
+    summary: 'Google OAuth callback',
+    description:
+      'Called by Google after the user signs in. Sets the refresh token cookie and redirects to the frontend with the access token. Not meant to be called directly or from Swagger UI.',
+  })
+  @ApiFoundResponse({
+    description: 'Sign-in successful; redirects to the frontend callback page',
+    headers: {
+      Location: {
+        description: '{FRONTEND_URI}/auth/callback/?accesstoken={accessToken}',
+        schema: { type: 'string' },
+      },
+      'Set-Cookie': {
+        description: 'refreshToken cookie, valid for 7 days',
+        schema: { type: 'string' },
+      },
+    },
+  })
+  @ApiUnauthorizedResponse({ description: 'Google authentication failed' })
   public async googleCallback(
     @Req() req: express.Request,
     @Res() res: express.Response,

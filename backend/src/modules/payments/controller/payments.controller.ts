@@ -1,0 +1,68 @@
+import {
+    BadRequestException, Body, Controller, Headers, HttpCode,
+    Post, Req, UnauthorizedException,
+    UseGuards,
+} from '@nestjs/common';
+import type { RawBodyRequest } from '@nestjs/common';
+import type { Request } from 'express';
+import { CreateCheckoutDto } from '../dtos/create-checkout.dto';
+import { PaymentProvider } from '../gateways/payment-gateway.interface';
+import { PaymentsService } from '../services/payments.service';
+import { ApiBadRequestResponse, ApiBearerAuth, ApiBody, ApiCreatedResponse, ApiOperation, ApiTags, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { ApiStandardErrorResponses } from '../../auth/helper/auth-swagger.helper';
+import { CheckoutResponseDto } from '../types/checkoutResponse.dto';
+import { AuthGuard } from '@nestjs/passport';
+
+@ApiTags('Payments')
+@ApiStandardErrorResponses()
+@Controller({
+    path: 'payments',
+    version: '1',
+})
+export class PaymentsController {
+    constructor(private readonly payments: PaymentsService) { }
+
+    @Post('checkout')
+    @UseGuards(AuthGuard(['jwt', 'google']))
+    @ApiBearerAuth()
+    @ApiOperation({
+        summary: 'Create a checkout session',
+        description:
+            'Starts a payment checkout for the authenticated user with the chosen provider and plan.',
+    })
+    @ApiBody({ type: CreateCheckoutDto })
+    @ApiCreatedResponse({
+        description: 'Checkout session created',
+        type: CheckoutResponseDto,
+    })
+    @ApiBadRequestResponse({ description: 'Invalid provider or plan code' })
+    @ApiUnauthorizedResponse({ description: 'Missing or invalid access token' })
+    checkout(@Req() req: Request, @Body() dto: CreateCheckoutDto) {
+        const userId = (req as Request & { user?: { id: string } }).user?.id;
+        if (!userId) throw new UnauthorizedException();
+        return this.payments.createCheckout(userId, dto.provider, dto.planCode);
+    }
+
+    @Post('webhooks/stripe')
+    @HttpCode(200)
+    stripeWebhook(
+        @Req() req: RawBodyRequest<Request>,
+        @Headers('stripe-signature') signature: string,
+    ) {
+        return this.handle(PaymentProvider.STRIPE, req.rawBody, signature);
+    }
+
+    @Post('webhooks/razorpay')
+    @HttpCode(200)
+    razorpayWebhook(
+        @Req() req: RawBodyRequest<Request>,
+        @Headers('x-razorpay-signature') signature: string,
+    ) {
+        return this.handle(PaymentProvider.RAZORPAY, req.rawBody, signature);
+    }
+
+    private handle(provider: PaymentProvider, rawBody?: Buffer, signature?: string) {
+        if (!rawBody || !signature) throw new BadRequestException('Invalid webhook');
+        return this.payments.handleWebhook(provider, rawBody, signature);
+    }
+}
