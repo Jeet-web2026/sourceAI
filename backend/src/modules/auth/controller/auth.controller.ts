@@ -203,7 +203,7 @@ export class AuthController {
     });
 
     return res.redirect(
-      `${this.configService.getOrThrow<string>('FRONTEND_URI')}/auth/callback/accesstoken=${accessToken}`,
+      `${this.configService.getOrThrow<string>('FRONTEND_URI')}/auth/callback/?accesstoken=${accessToken}`,
     );
   }
 

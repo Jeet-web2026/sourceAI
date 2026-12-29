@@ -11,6 +11,7 @@ import ComingSoonPage from "../pages/comingSoonPage";
 import Profile from "../pages/dashboard/profile";
 import Settings from "../pages/dashboard/settings";
 import { Subscription } from "../components/base/dashboard/subscription";
+import AuthCallbackCatch from "../pages/auth/googlecallback/callbackCatch";
 
 export const router = createBrowserRouter([
     {
@@ -23,6 +24,13 @@ export const router = createBrowserRouter([
         children: [
             { path: "/signin", element: <SignIn /> },
             { path: "/signup", element: <SignUp /> },
+        ],
+    },
+
+    {
+        element: <PublicOnlyRoute />,
+        children: [
+            { path: "/auth/callback", element: <AuthCallbackCatch /> },
         ],
     },
 

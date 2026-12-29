@@ -96,7 +96,7 @@ export default function SignUp() {
     };
 
     const onGoogle = () => {
-        window.location.href = `/`;
+        window.location.href = `${import.meta.env.VITE_API_BASE_URL}/v1/auth/google`;
     };
 
     const onVerify = async (ev: FormEvent) => {
@@ -145,7 +145,7 @@ export default function SignUp() {
             >
                 <GoogleIcon />
                 Continue with Google
-                <span className="absolute -right-5 -top-3 rounded-sm border border-yellow-400 bg-yellow-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-800">
+                <span className="absolute hidden -right-5 -top-3 rounded-sm border border-yellow-400 bg-yellow-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-800">
                     Beta
                 </span>
             </Button>
