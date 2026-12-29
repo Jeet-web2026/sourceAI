@@ -1,5 +1,5 @@
-import type { Request } from "express";
+import type { Request } from 'express';
 
 export type AuthenticatedRequest = Request & {
-    user: { id: string };
+  user: { id: string };
 };

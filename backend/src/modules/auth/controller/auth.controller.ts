@@ -158,7 +158,7 @@ export class AuthController {
 
     const { tokens, user } = await this.authService.refreshTokens(token);
     const isProduction =
-      this.configService.get<String>('NODE_ENV') === 'production';
+      this.configService.get<string>('NODE_ENV') === 'production';
     const cookieOptions: CookieOptions = {
       httpOnly: true,
       secure: isProduction,
@@ -189,7 +189,7 @@ export class AuthController {
 
   @Get('google/callback')
   @UseGuards(AuthGuard('google'))
-  async googleCallback(
+  public async googleCallback(
     @Req() req: express.Request,
     @Res() res: express.Response,
   ) {

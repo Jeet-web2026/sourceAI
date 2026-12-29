@@ -4,7 +4,7 @@ import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
 export class SignInRequestDto {
   @ApiProperty({
     example: 'johndoe@gmail.com',
-    description: 'Email id'
+    description: 'Email id',
   })
   @IsNotEmpty()
   @IsEmail()

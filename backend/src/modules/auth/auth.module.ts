@@ -10,7 +10,12 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 import { GoogleStrategy } from './strategies/google.strategy';
 
 @Module({
-  providers: [AuthService, SendingEmailToUserListner, JwtStrategy, GoogleStrategy],
+  providers: [
+    AuthService,
+    SendingEmailToUserListner,
+    JwtStrategy,
+    GoogleStrategy,
+  ],
   controllers: [AuthController],
   imports: [
     UserModule,

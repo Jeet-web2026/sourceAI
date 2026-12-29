@@ -102,7 +102,7 @@ export class AuthService {
       });
     }
 
-    const { password, ...safeUser } = {
+    const { ...safeUser } = {
       ...existingUser,
       isEmailVerified: true,
     };
