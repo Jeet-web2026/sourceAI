@@ -12,7 +12,7 @@ export class PaymentsService {
   constructor(
     private readonly stripe: StripeGateway,
     private readonly razorpay: RazorpayGateway,
-  ) { }
+  ) {}
 
   private gateway(provider: PaymentProvider): PaymentGateway {
     return provider === PaymentProvider.STRIPE ? this.stripe : this.razorpay;

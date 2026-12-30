@@ -35,10 +35,10 @@ import { AuthGuard } from '@nestjs/passport';
   version: '1',
 })
 export class PaymentsController {
-  constructor(private readonly payments: PaymentsService) { }
+  constructor(private readonly payments: PaymentsService) {}
 
   @Post('checkout')
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard(['jwt', 'google']))
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Create a checkout session',

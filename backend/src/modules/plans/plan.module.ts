@@ -10,6 +10,6 @@ import { PlansService } from './services/plan.service';
   imports: [TypeOrmModule.forFeature([Plans, PlanFeature])],
   controllers: [PlanController],
   providers: [PlansService],
-  exports: [TypeOrmModule]
+  exports: [TypeOrmModule],
 })
 export class PlanModule {}

@@ -59,8 +59,12 @@ export function TopUpDialog({ className, currentPlanCode, label = "Top up" }: { 
             }
 
             if (!(await loadRazorpay())) throw new Error("Could not load Razorpay");
-            handleOpenChange(false);
-            new (window as any).Razorpay({
+            const showError = (message: string) => {
+                setOpen(true);
+                setError(message);
+            };
+
+            const checkout = new (window as any).Razorpay({
                 key: data.keyId,
                 order_id: data.orderId,
                 amount: data.amount,
@@ -71,10 +75,22 @@ export function TopUpDialog({ className, currentPlanCode, label = "Top up" }: { 
                         await api.post("/v1/payments/razorpay/verify", response);
                         window.location.reload();
                     } catch {
-                        alert("Payment received, but we couldn't verify it. Please contact support.");
+                        showError("Payment received, but we couldn't verify it. Please contact support.");
                     }
                 },
-            }).open();
+                modal: {
+                    ondismiss: () => {
+                        setOpen(true);
+                        setError((previous) => previous || "Payment cancelled.");
+                    },
+                },
+            });
+
+            checkout.on("payment.failed", (response: any) => {
+                setError(response.error?.description ?? "Payment failed.");
+            });
+
+            checkout.open();
         } catch (e) {
             setError(e instanceof Error ? e.message : "Could not start checkout");
         } finally {

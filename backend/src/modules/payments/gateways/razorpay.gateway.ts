@@ -36,7 +36,7 @@ export class RazorpayGateway implements PaymentGateway {
   constructor(
     private readonly config: ConfigService,
     private readonly dataSource: DataSource,
-  ) { }
+  ) {}
 
   private get razorpay() {
     return (this.client ??= new Razorpay({
