@@ -7,7 +7,6 @@ import {
     CreditCard,
     Download,
     FileText,
-    Loader2,
     Lock,
     RotateCcw,
     Search,
@@ -79,6 +78,7 @@ import { cn } from "cn"
 import DashboardLayout from "../../../layouts/dashboardLayout"
 import { TopUpDialog } from "../../secondary/topupdialog"
 import { useSubscriptionData } from "../../../hooks/useSubscriptionData"
+import FullScreenLoader from "../../../pages/common/fullscreenLoader"
 
 export type Invoice = {
     id: string
@@ -91,19 +91,17 @@ export type Invoice = {
 }
 
 export type SubscriptionData = {
-    /** false = no paid plan, so plan and credit cards are locked */
     subscribed: boolean
     plan: PlanId
     status: "active" | "canceling"
-    /** ISO date, e.g. "2027-01-14" */
     renewsOn: string
     currency: CurrencyCode
-    /** What the user last paid for the current plan */
     amount: number | null
     credits: { used: number; total: number }
     creditsResetAt: string | null
     paymentMethod: { brand: string; last4: string; expires: string } | null
-    invoices: Invoice[]
+    invoices: Invoice[],
+    nxtPlan: string | null
 }
 
 type Props = {
@@ -193,13 +191,7 @@ export function Subscription(handlers: Omit<Props, "data">) {
 
     if (!data) {
         return (
-            <div
-                role="status"
-                aria-label="Loading subscription"
-                className="fixed inset-0 z-50 flex items-center justify-center bg-[#faf9f6]"
-            >
-                <Loader2 className="size-10 animate-spin text-yellow-400" />
-            </div>
+            <FullScreenLoader />
         )
     }
 
@@ -229,6 +221,8 @@ function SubscriptionView({
     const [query, setQuery] = React.useState("")
     const [month, setMonth] = React.useState<string>(ALL_MONTHS)
     const [page, setPage] = React.useState(1)
+
+
 
     React.useEffect(() => {
         setPlan(data.plan)
@@ -434,7 +428,7 @@ function SubscriptionView({
                                                 <span className="text-5xl font-semibold tracking-tight tabular-nums">{left}</span>
                                                 <span className="text-neutral-400">/ {total}</span>
                                             </p>
-                                            <TopUpDialog className={YELLOW_BTN} planCode="pro_monthly" />
+                                            <TopUpDialog className={YELLOW_BTN} currentPlanCode={data.plan} />
                                         </div>
                                         <Progress
                                             value={pct}
@@ -817,7 +811,7 @@ function LockedPlanCard({ creditsLeft }: { creditsLeft: number }) {
                     </li>
                 ))}
             </ul>
-            <TopUpDialog className={cn(YELLOW_BTN, "w-full")} planCode="pro_monthly" label="Upgrade to Pro" />
+            <TopUpDialog className={cn(YELLOW_BTN, "w-full")} currentPlanCode="free" label="Upgrade to Pro" />
         </Card>
     )
 }

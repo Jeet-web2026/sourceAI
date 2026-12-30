@@ -13,6 +13,7 @@ type PlanDto = {
     creditsTotal: number
     creditsUsed: number
     creditsResetAt: string | null
+    nxtPlan: string | null
 }
 
 type TransactionDto = {
@@ -89,8 +90,9 @@ export function useSubscriptionData() {
                     amount: plan?.amount != null ? toMajor(plan.amount, currency) : null,
                     credits: { used: plan?.creditsUsed ?? 0, total: plan?.creditsTotal ?? 0 },
                     creditsResetAt: plan?.creditsResetAt ?? null,
-                    paymentMethod: null, // no backend endpoint yet
+                    paymentMethod: null,
                     invoices: transactions.map(toInvoice),
+                    nxtPlan: plan?.nxtPlan ?? null
                 })
             } catch (e) {
                 if (!ignore) setError(e instanceof Error ? e.message : "Failed to load subscription.")
