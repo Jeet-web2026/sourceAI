@@ -9,7 +9,9 @@ import { UserPaymentTransaction } from './model/user-payment-transaction.entity'
 @Module({
   providers: [UserService],
   controllers: [UserController],
-  imports: [TypeOrmModule.forFeature([User, UserSubscription, UserPaymentTransaction])],
+  imports: [
+    TypeOrmModule.forFeature([User, UserSubscription, UserPaymentTransaction]),
+  ],
   exports: [UserService, TypeOrmModule],
 })
 export class UserModule {}

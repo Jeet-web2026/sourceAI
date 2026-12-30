@@ -53,7 +53,7 @@ export class AuthService {
     @Inject(REDIS_CLIENT) private readonly redis: Redis,
     private readonly configService: ConfigService,
     private readonly jwtService: JwtService,
-  ) { }
+  ) {}
 
   public async signIn(signInDto: SignInRequestDto) {
     const user = await this.userService.findOne(undefined, signInDto.email);
@@ -91,7 +91,7 @@ export class AuthService {
       existingUser = await this.userService.create({
         name: user.name,
         email: normalizedEmail,
-        password: `${time}${date}${month}${name}${random}`
+        password: `${time}${date}${month}${name}${random}`,
       });
 
       this.emitUserRegistered(existingUser.id);
@@ -166,7 +166,7 @@ export class AuthService {
     }
 
     await this.userService.markEmailAsVerified(userId);
-    await this.emitUserRegistered(userId);
+    this.emitUserRegistered(userId);
     await this.redis.del(redisKey);
 
     const verifiedUser = {
@@ -220,7 +220,7 @@ export class AuthService {
     runInBackground(
       this.eventService.emitAsync(
         UserRegisteredEvent.NAME,
-        new UserRegisteredEvent(userId)
+        new UserRegisteredEvent(userId),
       ),
       'fresh registration',
     );
