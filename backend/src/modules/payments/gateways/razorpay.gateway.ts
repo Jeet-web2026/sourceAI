@@ -1,14 +1,42 @@
-import { Injectable, NotImplementedException } from '@nestjs/common';
+import {
+  BadGatewayException,
+  BadRequestException,
+  HttpException,
+  Injectable,
+  Logger,
+  NotImplementedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import Razorpay = require('razorpay');
-import { CheckoutResult, PaymentGateway } from './payment-gateway.interface';
+import { validatePaymentVerification } from 'razorpay/dist/utils/razorpay-utils';
+import { DataSource } from 'typeorm';
+import { Plans } from '../../plans/model/plan.entity';
+import {
+  TransactionStatus,
+  TransactionType,
+  UserPaymentTransaction,
+} from '../../user/model/user-payment-transaction.entity';
+import {
+  SubscriptionStatus,
+  UserSubscription,
+} from '../../user/model/user-subscription.entity';
+import {
+  CheckoutResult,
+  PaymentGateway,
+  PaymentProvider,
+} from './payment-gateway.interface';
+import { VerifyPaymentDto } from '../dtos/verify-payment.dto';
 
 @Injectable()
 export class RazorpayGateway implements PaymentGateway {
   private client?: Razorpay;
+  private readonly logger = new Logger(RazorpayGateway.name);
 
-  constructor(private readonly config: ConfigService) {}
+  constructor(
+    private readonly config: ConfigService,
+    private readonly dataSource: DataSource,
+  ) { }
 
   private get razorpay() {
     return (this.client ??= new Razorpay({
@@ -17,8 +45,101 @@ export class RazorpayGateway implements PaymentGateway {
     }));
   }
 
-  createCheckout(): Promise<CheckoutResult> {
-    return Promise.reject(new NotImplementedException());
+  async createCheckout(
+    userId: string,
+    planCode: string,
+  ): Promise<CheckoutResult> {
+    const plan = await this.dataSource
+      .getRepository(Plans)
+      .findOneBy({ code: planCode, isActive: true });
+    if (!plan?.planPrice) {
+      throw new BadRequestException('This plan is not available for purchase');
+    }
+
+    try {
+      const order = await this.razorpay.orders.create({
+        amount: plan.planPrice,
+        currency: plan.currency,
+        notes: { userId, planCode },
+      });
+
+      await this.dataSource.getRepository(UserPaymentTransaction).save({
+        userId,
+        planId: plan.id,
+        type: TransactionType.SUBSCRIPTION,
+        status: TransactionStatus.PENDING,
+        description: `${plan.planName} plan`,
+        amount: plan.planPrice,
+        currency: plan.currency,
+        provider: PaymentProvider.RAZORPAY,
+        providerPaymentId: order.id,
+      });
+
+      return {
+        provider: PaymentProvider.RAZORPAY,
+        orderId: order.id,
+        amount: plan.planPrice,
+        currency: plan.currency,
+        keyId: this.config.getOrThrow<string>('RAZORPAY_KEY_ID'),
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      this.logger.error(
+        `Checkout failed for plan ${planCode}`,
+        error instanceof Error ? error.stack : JSON.stringify(error),
+      );
+      throw new BadGatewayException('Could not start checkout');
+    }
+  }
+
+  async verifyPayment(userId: string, dto: VerifyPaymentDto) {
+    const isValid = validatePaymentVerification(
+      { order_id: dto.razorpay_order_id, payment_id: dto.razorpay_payment_id },
+      dto.razorpay_signature,
+      this.config.getOrThrow<string>('RAZORPAY_KEY_SECRET'),
+    );
+    if (!isValid) throw new BadRequestException('Payment verification failed');
+
+    await this.dataSource.transaction(async (manager) => {
+      const where = {
+        userId,
+        provider: PaymentProvider.RAZORPAY,
+        providerPaymentId: dto.razorpay_order_id,
+      };
+
+      const { affected } = await manager.update(
+        UserPaymentTransaction,
+        { ...where, status: TransactionStatus.PENDING },
+        { status: TransactionStatus.PAID },
+      );
+      if (!affected) return;
+
+      const payment = await manager.findOneByOrFail(
+        UserPaymentTransaction,
+        where,
+      );
+      const plan = await manager.findOneByOrFail(Plans, {
+        id: payment.planId!,
+      });
+
+      const periodEnd = new Date();
+      periodEnd.setDate(periodEnd.getDate() + (plan.validityDays ?? 30));
+
+      await manager.upsert(
+        UserSubscription,
+        {
+          userId,
+          planId: plan.id,
+          status: SubscriptionStatus.ACTIVE,
+          provider: PaymentProvider.RAZORPAY,
+          currentPeriodEnd: periodEnd,
+          cancelAtPeriodEnd: true,
+        },
+        ['userId'],
+      );
+    });
+
+    return { status: 'ok' };
   }
 
   cancelSubscription(): Promise<void> {
