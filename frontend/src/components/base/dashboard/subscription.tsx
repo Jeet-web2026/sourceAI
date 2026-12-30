@@ -7,7 +7,6 @@ import {
     CreditCard,
     Download,
     FileText,
-    Loader2,
     Lock,
     RotateCcw,
     Search,
