@@ -80,7 +80,9 @@ export function TopUpDialog({ className, currentPlanCode, label = "Top up" }: { 
                 },
                 modal: {
                     ondismiss: () => {
-                        setOpen(true);
+                        setTimeout(() => {
+                            setOpen(false);
+                        })
                         setError((previous) => previous || "Payment cancelled.");
                     },
                 },
