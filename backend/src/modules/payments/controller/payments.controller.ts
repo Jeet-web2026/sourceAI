@@ -62,7 +62,7 @@ export class PaymentsController {
 
   @Post('razorpay/verify')
   @HttpCode(200)
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(AuthGuard(['jwt', 'google']))
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Verify a Razorpay payment and activate the plan' })
   @ApiBody({ type: VerifyPaymentDto })
