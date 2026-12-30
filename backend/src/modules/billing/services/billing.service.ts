@@ -1,7 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserSubscription } from '../../user/model/user-subscription.entity';
-import { And, FindOperator, ILike, LessThan, MoreThan, MoreThanOrEqual, Repository } from 'typeorm';
+import {
+  And,
+  FindOperator,
+  ILike,
+  LessThan,
+  MoreThan,
+  MoreThanOrEqual,
+  Repository,
+} from 'typeorm';
 import {
   TransactionStatus,
   TransactionType,
@@ -21,7 +29,7 @@ export class BillingService {
     private readonly transactionRepo: Repository<UserPaymentTransaction>,
     @InjectRepository(Plans)
     private readonly planRepo: Repository<Plans>,
-  ) { }
+  ) {}
 
   async getCurrentPlan(
     userId: string,
@@ -61,7 +69,7 @@ export class BillingService {
         creditsUsed: sub.creditsUsed,
         creditsAvailable: Math.max(creditsTotal - sub.creditsUsed, 0),
         creditsResetAt: sub.creditsResetAt,
-        nxtPlan: nextPlan?.id ?? null
+        nxtPlan: nextPlan?.id ?? null,
       },
     };
   }

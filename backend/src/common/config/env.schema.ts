@@ -37,6 +37,9 @@ export const envSchema = z.object({
 
   RAZORPAY_KEY_ID: z.string(),
   RAZORPAY_KEY_SECRET: z.string(),
+
+  STRIPE_SECRET_KEY: z.string(),
+  STRIPE_WEBHOOK_SECRET: z.string(),
 });
 
 export type Env = z.infer<typeof envSchema>;
