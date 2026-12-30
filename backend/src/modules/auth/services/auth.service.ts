@@ -94,7 +94,7 @@ export class AuthService {
         password: `${time}${date}${month}${name}${random}`
       });
 
-      await this.emitUserRegistered(existingUser.id);
+      this.emitUserRegistered(existingUser.id);
     } else {
       await this.userService.update(existingUser.id, {
         lastLoginAt: new Date(),
@@ -216,8 +216,7 @@ export class AuthService {
     };
   }
 
-  public async emitUserRegistered(userId: string): Promise<void> {
-    console.log("demo")
+  public emitUserRegistered(userId: string) {
     runInBackground(
       this.eventService.emitAsync(
         UserRegisteredEvent.NAME,
