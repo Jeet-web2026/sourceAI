@@ -23,7 +23,7 @@ function loadRazorpay() {
     });
 }
 
-export function TopUpDialog({ className, planCode }: { className?: string; planCode: string }) {
+export function TopUpDialog({ className, planCode, label = "Top up" }: { className?: string; planCode: string; label?: string }) {
     const [open, setOpen] = useState(false);
     const [loading, setLoading] = useState<Provider | null>(null);
     const [error, setError] = useState("");
@@ -60,7 +60,7 @@ export function TopUpDialog({ className, planCode }: { className?: string; planC
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger>
-                <div className={cn(className, "h-11 rounded-lg px-5 flex justify-center items-center cursor-pointer")}>Top up</div>
+                <div className={cn(className, "h-11 rounded-lg px-5 flex justify-center items-center cursor-pointer")}>{label}</div>
             </DialogTrigger>
             <DialogContent className="sm:max-w-sm">
                 <DialogHeader>

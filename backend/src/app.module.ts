@@ -14,6 +14,7 @@ import { MailModule } from './common/modules/mail.module';
 import { NotificationModule } from './modules/notification/notification.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { PlanModule } from './modules/plans/plan.module';
+import { BillingModule } from './modules/billing/billing.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { PlanModule } from './modules/plans/plan.module';
     NotificationModule,
     PaymentsModule,
     PlanModule,
+    BillingModule,
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath:

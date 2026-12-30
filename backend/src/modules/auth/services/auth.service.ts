@@ -24,6 +24,7 @@ import { JwtService } from '@nestjs/jwt';
 import { User } from '../../user/model/user.entity';
 import { runInBackground } from '../../../common/utils/run-in-background';
 import { GoogleUser } from '../interfaces/googleuser.interface';
+import { UserRegisteredEvent } from '../../../common/events/user-registered.event';
 
 export interface EmailVerificationRedisData {
   userId: string;
@@ -92,6 +93,8 @@ export class AuthService {
         email: normalizedEmail,
         password: `${time}${date}${month}${name}${random}`,
       });
+
+      this.emitUserRegistered(existingUser.id);
     } else {
       await this.userService.update(existingUser.id, {
         lastLoginAt: new Date(),
@@ -163,6 +166,7 @@ export class AuthService {
     }
 
     await this.userService.markEmailAsVerified(userId);
+    this.emitUserRegistered(userId);
     await this.redis.del(redisKey);
 
     const verifiedUser = {
@@ -210,6 +214,16 @@ export class AuthService {
       tokens,
       user,
     };
+  }
+
+  public emitUserRegistered(userId: string) {
+    runInBackground(
+      this.eventService.emitAsync(
+        UserRegisteredEvent.NAME,
+        new UserRegisteredEvent(userId),
+      ),
+      'fresh registration',
+    );
   }
 
   private async savedataInRedis(createdUser: User, verificationToken: string) {

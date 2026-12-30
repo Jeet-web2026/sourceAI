@@ -7,6 +7,8 @@ import {
     CreditCard,
     Download,
     FileText,
+    Loader2,
+    Lock,
     RotateCcw,
     Search,
     XCircle,
@@ -76,26 +78,30 @@ import {
 import { cn } from "cn"
 import DashboardLayout from "../../../layouts/dashboardLayout"
 import { TopUpDialog } from "../../secondary/topupdialog"
+import { useSubscriptionData } from "../../../hooks/useSubscriptionData"
 
 export type Invoice = {
     id: string
-    /** ISO date, e.g. "2026-12-14" */
     date: string
     description: string
     amount: number
     currency: CurrencyCode
-    status: "paid" | "open" | "failed"
-    /** Credits added by this purchase (credit packs only) */
+    status: "paid" | "open" | "failed" | "refunded"
     credits?: number
 }
 
 export type SubscriptionData = {
+    /** false = no paid plan, so plan and credit cards are locked */
+    subscribed: boolean
     plan: PlanId
     status: "active" | "canceling"
     /** ISO date, e.g. "2027-01-14" */
     renewsOn: string
     currency: CurrencyCode
+    /** What the user last paid for the current plan */
+    amount: number | null
     credits: { used: number; total: number }
+    creditsResetAt: string | null
     paymentMethod: { brand: string; last4: string; expires: string } | null
     invoices: Invoice[]
 }
@@ -112,23 +118,6 @@ type Props = {
     onDownloadAll?: () => void
     onTopUp?: () => void
     onHelp?: () => void
-}
-
-const STATIC_SUBSCRIPTION: SubscriptionData = {
-    plan: "pro",
-    status: "active",
-    renewsOn: "2027-01-14",
-    currency: "INR",
-    credits: { used: 120, total: 500 },
-    paymentMethod: { brand: "Visa", last4: "4242", expires: "08/28" },
-    invoices: [
-        { id: "INV-1043", date: "2026-12-14", description: "Pro plan, monthly", amount: 1499, currency: "INR", status: "paid" },
-        { id: "INV-1021", date: "2026-12-12", description: "Credit pack", amount: 499, currency: "INR", status: "paid", credits: 100 },
-        { id: "INV-0988", date: "2026-11-14", description: "Pro plan, monthly", amount: 1499, currency: "INR", status: "paid" },
-        { id: "INV-0951", date: "2026-10-14", description: "Pro plan, monthly", amount: 1499, currency: "INR", status: "paid" },
-        { id: "INV-0989", date: "2026-11-14", description: "Pro plan, monthly", amount: 1499, currency: "INR", status: "failed" },
-        { id: "INV-0969", date: "2026-09-14", description: "Pro plan, monthly", amount: 1499, currency: "INR", status: "failed" },
-    ],
 }
 
 const PLAN_META: Record<PlanId, { name: string; tagline: string }> = {
@@ -188,10 +177,32 @@ const CARD = "gap-0 rounded-lg border-neutral-200/70 bg-white py-0 shadow-none"
 const HEAD = "px-6 pb-0 pt-6"
 const BODY = "px-6 pb-6 pt-0"
 
-export function Subscription({
-    data = STATIC_SUBSCRIPTION,
-    ...handlers
-}: Omit<Props, "data"> & { data?: SubscriptionData }) {
+export function Subscription(handlers: Omit<Props, "data">) {
+    const { data, error, retry } = useSubscriptionData()
+
+    if (error) {
+        return (
+            <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-[#faf9f6]">
+                <p className="text-sm text-red-600">We couldn't load your billing details.</p>
+                <Button variant="outline" onClick={retry}>
+                    Try again
+                </Button>
+            </div>
+        )
+    }
+
+    if (!data) {
+        return (
+            <div
+                role="status"
+                aria-label="Loading subscription"
+                className="fixed inset-0 z-50 flex items-center justify-center bg-[#faf9f6]"
+            >
+                <Loader2 className="size-10 animate-spin text-yellow-400" />
+            </div>
+        )
+    }
+
     return <SubscriptionView data={data} {...handlers} />
 }
 
@@ -225,11 +236,14 @@ function SubscriptionView({
         setCurrency(data.currency)
     }, [data.plan, data.status, data.currency])
 
-    const price = planPrice(plan, currency)
+    const price =
+        plan === data.plan && currency === data.currency && data.amount !== null
+            ? data.amount
+            : planPrice(plan, currency)
     const { used, total } = data.credits
     const left = Math.max(0, total - used)
     const pct = total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0
-    const days = daysUntil(data.renewsOn)
+    const days = data.creditsResetAt ? daysUntil(data.creditsResetAt) : null
     const renewsLabel = fmtLong(data.renewsOn)
     const isFree = plan === "free"
     const canceling = status === "canceling"
@@ -309,10 +323,12 @@ function SubscriptionView({
     const currencyInfo = CURRENCIES.find((c) => c.code === currency)
 
     const quickActions = [
-        { label: isFree ? "Upgrade" : "Change plan", icon: ArrowLeftRight, onClick: openPlanDialog, primary: true },
-        { label: "Card", icon: CreditCard, onClick: onUpdatePaymentMethod },
-        { label: "Receipts", icon: Download, onClick: onDownloadAll },
-        { label: "Help", icon: AlertCircle, onClick: onHelp },
+        ...(data.subscribed && onChangePlan
+            ? [{ label: "Change plan", icon: ArrowLeftRight, onClick: openPlanDialog, primary: true }]
+            : []),
+        { label: "Card", icon: CreditCard, onClick: onUpdatePaymentMethod, primary: false },
+        { label: "Receipts", icon: Download, onClick: onDownloadAll, primary: false },
+        { label: "Help", icon: AlertCircle, onClick: onHelp, primary: false },
     ]
 
     return (
@@ -350,83 +366,90 @@ function SubscriptionView({
                 <div className="mt-6 grid items-start gap-6 lg:grid-cols-[400px_minmax(0,1fr)]">
                     {/* ═════════════ Left column ═════════════ */}
                     <div className="space-y-6">
-                        {/* Plan card */}
-                        <Card
-                            aria-label="Current plan"
-                            className="relative min-h-[253px] justify-between gap-0 overflow-hidden rounded-lg border-0 bg-neutral-950 py-7 text-white shadow-none"
-                        >
-                            {/* decoration */}
-                            <div aria-hidden className="pointer-events-none absolute -bottom-14 -right-10 size-44 rounded-full bg-yellow-400">
-                                <div className="absolute inset-4 rounded-full border border-yellow-700/30" />
-                            </div>
+                        {!data.subscribed && <LockedPlanCard creditsLeft={left} />}
 
-                            <CardHeader className="relative flex flex-row items-center justify-between space-y-0 px-7 pb-0 pt-0">
-                                <CardTitle className="text-lg font-semibold tracking-tight">SourceSense</CardTitle>
-                                <Badge className="rounded-sm bg-yellow-400 px-3 text-xs font-bold uppercase tracking-wide text-neutral-950 hover:bg-yellow-400">
-                                    {PLAN_META[plan].name}
-                                </Badge>
-                            </CardHeader>
-
-                            <CardContent className="relative flex items-baseline gap-1.5 px-7 py-0">
-                                {price === null ? (
-                                    <span className="text-5xl font-semibold tracking-tight">Custom</span>
-                                ) : price === 0 ? (
-                                    <span className="text-5xl font-semibold tracking-tight">Free</span>
-                                ) : (
-                                    <>
-                                        <span className="text-5xl font-semibold tracking-tight tabular-nums">
-                                            {formatPrice(price, currency)}
-                                        </span>
-                                        <span className="text-neutral-400">/ month</span>
-                                    </>
-                                )}
-                            </CardContent>
-
-                            <CardFooter className="relative gap-10 border-none bg-transparent px-7 pb-5 pt-0">
-                                {!isFree && (
-                                    <div>
-                                        <CardDescription className="text-[11px] uppercase tracking-wider text-neutral-400">
-                                            {canceling ? "Ends" : "Renews"}
-                                        </CardDescription>
-                                        <p className="mt-1 text-sm font-semibold">{renewsLabel}</p>
+                        {data.subscribed && (
+                            <>
+                                {/* Plan card */}
+                                <Card
+                                    aria-label="Current plan"
+                                    className="relative min-h-[253px] justify-between gap-0 overflow-hidden rounded-lg border-0 bg-neutral-950 py-7 text-white shadow-none"
+                                >
+                                    {/* decoration */}
+                                    <div aria-hidden className="pointer-events-none absolute -bottom-14 -right-10 size-44 rounded-full bg-yellow-400">
+                                        <div className="absolute inset-4 rounded-full border border-yellow-700/30" />
                                     </div>
-                                )}
-                                <div>
-                                    <CardDescription className="text-[11px] uppercase tracking-wider text-neutral-400">
-                                        Status
-                                    </CardDescription>
-                                    <p className="mt-1 flex items-center gap-2 text-sm font-semibold">
-                                        <span className={cn("size-2 rounded-full", canceling ? "bg-amber-400" : "bg-green-400")} />
-                                        {canceling ? "Canceling" : "Active"}
-                                    </p>
-                                </div>
-                            </CardFooter>
-                        </Card>
 
-                        {/* Credits card */}
-                        <Card aria-label="Credits" className={CARD}>
-                            <CardHeader className={cn(HEAD, "space-y-0")}>
-                                <CardDescription>Credits available</CardDescription>
-                            </CardHeader>
-                            <CardContent className={cn(BODY, "pt-1")}>
-                                <div className="flex items-center justify-between gap-4">
-                                    <p className="flex items-baseline gap-1.5">
-                                        <span className="text-5xl font-semibold tracking-tight tabular-nums">{left}</span>
-                                        <span className="text-neutral-400">/ {total}</span>
-                                    </p>
-                                    <TopUpDialog className={YELLOW_BTN} planCode="pro_monthly" />
-                                </div>
-                                <Progress
-                                    value={pct}
-                                    aria-label="Credits used"
-                                    className="mt-4 h-2 bg-yellow-400"
-                                />
-                                <div className="mt-2 flex justify-between text-xs text-neutral-500">
-                                    <span>{used} used</span>
-                                    {!isFree && days !== null && <span>Resets in {days} {days === 1 ? "day" : "days"}</span>}
-                                </div>
-                            </CardContent>
-                        </Card>
+                                    <CardHeader className="relative flex flex-row items-center justify-between space-y-0 px-7 pb-0 pt-0">
+                                        <CardTitle className="text-lg font-semibold tracking-tight">SourceSense</CardTitle>
+                                        <Badge className="rounded-sm bg-yellow-400 px-3 text-xs font-bold uppercase tracking-wide text-neutral-950 hover:bg-yellow-400">
+                                            {PLAN_META[plan].name}
+                                        </Badge>
+                                    </CardHeader>
+
+                                    <CardContent className="relative flex items-baseline gap-1.5 px-7 py-0">
+                                        {price === null ? (
+                                            <span className="text-5xl font-semibold tracking-tight">Custom</span>
+                                        ) : price === 0 ? (
+                                            <span className="text-5xl font-semibold tracking-tight">Free</span>
+                                        ) : (
+                                            <>
+                                                <span className="text-5xl font-semibold tracking-tight tabular-nums">
+                                                    {formatPrice(price, currency)}
+                                                </span>
+                                                <span className="text-neutral-400">/ month</span>
+                                            </>
+                                        )}
+                                    </CardContent>
+
+                                    <CardFooter className="relative gap-10 border-none bg-transparent px-7 pb-5 pt-0">
+                                        {!isFree && (
+                                            <div>
+                                                <CardDescription className="text-[11px] uppercase tracking-wider text-neutral-400">
+                                                    {canceling ? "Ends" : "Renews"}
+                                                </CardDescription>
+                                                <p className="mt-1 text-sm font-semibold">{renewsLabel}</p>
+                                            </div>
+                                        )}
+                                        <div>
+                                            <CardDescription className="text-[11px] uppercase tracking-wider text-neutral-400">
+                                                Status
+                                            </CardDescription>
+                                            <p className="mt-1 flex items-center gap-2 text-sm font-semibold">
+                                                <span className={cn("size-2 rounded-full", canceling ? "bg-amber-400" : "bg-green-400")} />
+                                                {canceling ? "Canceling" : "Active"}
+                                            </p>
+                                        </div>
+                                    </CardFooter>
+                                </Card>
+
+                                {/* Credits card */}
+                                <Card aria-label="Credits" className={CARD}>
+                                    <CardHeader className={cn(HEAD, "space-y-0")}>
+                                        <CardDescription>Credits available</CardDescription>
+                                    </CardHeader>
+                                    <CardContent className={cn(BODY, "pt-1")}>
+                                        <div className="flex items-center justify-between gap-4">
+                                            <p className="flex items-baseline gap-1.5">
+                                                <span className="text-5xl font-semibold tracking-tight tabular-nums">{left}</span>
+                                                <span className="text-neutral-400">/ {total}</span>
+                                            </p>
+                                            <TopUpDialog className={YELLOW_BTN} planCode="pro_monthly" />
+                                        </div>
+                                        <Progress
+                                            value={pct}
+                                            aria-label="Credits used"
+                                            className="mt-4 h-2 bg-yellow-400"
+                                        />
+                                        <div className="mt-2 flex justify-between text-xs text-neutral-500">
+                                            <span>{used} used</span>
+                                            {!isFree && days !== null && <span>Resets in {days} {days === 1 ? "day" : "days"}</span>}
+                                        </div>
+                                    </CardContent>
+                                </Card>
+
+                            </>
+                        )}
 
                         {/* Quick actions */}
                         <div role="group" aria-label="Quick actions" className="flex gap-6">
@@ -498,7 +521,7 @@ function SubscriptionView({
                                                 setMonth(v ?? ALL_MONTHS)
                                                 setPage(1)
                                             }}
-                                            
+
                                         >
                                             <SelectTrigger
                                                 aria-label="Filter by month"
@@ -567,7 +590,7 @@ function SubscriptionView({
                                                                     inv.status === "open" && "text-amber-600"
                                                                 )}
                                                             >
-                                                                {inv.status === "paid" ? "Paid" : inv.status === "open" ? "Open" : "Failed"}
+                                                                {{ paid: "Paid", open: "Open", failed: "Failed", refunded: "Refunded" }[inv.status]}
                                                             </span>
                                                         </span>
                                                     </span>
@@ -642,40 +665,41 @@ function SubscriptionView({
                         </Card>
 
                         {/* Payment + cancel */}
-                        <Card aria-label="Billing settings" className={cn(CARD, "overflow-hidden")}>
-                            <SettingsRow
-                                icon={<CreditCard className="size-5" />}
-                                iconClass="bg-yellow-100"
-                                title={data.paymentMethod ? "Payment method" : "No payment method"}
-                                subtitle={
-                                    data.paymentMethod
-                                        ? `${data.paymentMethod.brand} •••• ${data.paymentMethod.last4} · expires ${data.paymentMethod.expires}`
-                                        : "Add a card to upgrade"
-                                }
-                                onClick={onUpdatePaymentMethod}
-                            />
-                            {!isFree && <Separator />}
-                            {!isFree &&
-                                (canceling ? (
+                        {(data.paymentMethod || (!isFree && (canceling ? onResume : onCancel))) && (
+                            <Card aria-label="Billing settings" className={cn(CARD, "overflow-hidden")}>
+                                {data.paymentMethod && (
                                     <SettingsRow
-                                        icon={<RotateCcw className="size-5" />}
+                                        icon={<CreditCard className="size-5" />}
                                         iconClass="bg-yellow-100"
-                                        title="Resume plan"
-                                        subtitle={`Your plan ends ${renewsLabel}`}
-                                        disabled={busy}
-                                        onClick={resume}
+                                        title="Payment method"
+                                        subtitle={`${data.paymentMethod.brand} •••• ${data.paymentMethod.last4} · expires ${data.paymentMethod.expires}`}
+                                        onClick={onUpdatePaymentMethod}
                                     />
-                                ) : (
-                                    <SettingsRow
-                                        icon={<XCircle className="size-5 text-red-700" />}
-                                        iconClass="bg-red-100"
-                                        title="Cancel subscription"
-                                        titleClass="text-red-700"
-                                        subtitle={`You keep ${PLAN_META[plan].name} until ${renewsLabel}`}
-                                        onClick={() => setCancelDialog(true)}
-                                    />
-                                ))}
-                        </Card>
+                                )}
+                                {!isFree && data.paymentMethod && (canceling ? onResume : onCancel) && <Separator />}
+                                {!isFree &&
+                                    (canceling ? onResume : onCancel) &&
+                                    (canceling ? (
+                                        <SettingsRow
+                                            icon={<RotateCcw className="size-5" />}
+                                            iconClass="bg-yellow-100"
+                                            title="Resume plan"
+                                            subtitle={`Your plan ends ${renewsLabel}`}
+                                            disabled={busy}
+                                            onClick={resume}
+                                        />
+                                    ) : (
+                                        <SettingsRow
+                                            icon={<XCircle className="size-5 text-red-700" />}
+                                            iconClass="bg-red-100"
+                                            title="Cancel subscription"
+                                            titleClass="text-red-700"
+                                            subtitle={`You keep ${PLAN_META[plan].name} until ${renewsLabel}`}
+                                            onClick={() => setCancelDialog(true)}
+                                        />
+                                    ))}
+                            </Card>
+                        )}
                     </div>
                 </div>
 
@@ -771,6 +795,30 @@ function SubscriptionView({
                 </AlertDialog>
             </div>
         </DashboardLayout>
+    )
+}
+
+function LockedPlanCard({ creditsLeft }: { creditsLeft: number }) {
+    return (
+        <Card aria-label="No active subscription" className="gap-0 rounded-lg border-0 bg-neutral-950 p-7 text-white shadow-none">
+            <div className="flex size-11 items-center justify-center rounded-lg bg-yellow-400 text-neutral-950">
+                <Lock className="size-5" aria-hidden />
+            </div>
+            <CardTitle className="mt-5 text-2xl font-semibold tracking-tight">Unlock SourceSense Pro</CardTitle>
+            <CardDescription className="mt-2 text-neutral-400">
+                You don't have an active subscription.
+                {creditsLeft > 0 && ` You have ${creditsLeft} free credits left.`}
+            </CardDescription>
+            <ul className="mb-6 mt-5 space-y-2 text-sm">
+                {FEATURES.pro.map((f) => (
+                    <li key={f} className="flex items-center gap-2">
+                        <Check className="size-4 text-green-400" aria-hidden />
+                        {f}
+                    </li>
+                ))}
+            </ul>
+            <TopUpDialog className={cn(YELLOW_BTN, "w-full")} planCode="pro_monthly" label="Upgrade to Pro" />
+        </Card>
     )
 }
 
