@@ -20,4 +20,5 @@ export enum NotfoundMessage {
 
 export enum GeneralErrorMessage {
   REQUIRED_FIELD_MISSING = 'Required field is missing',
+  PLAN_NOT_AVAILABLE = 'This plan is not available.'
 }

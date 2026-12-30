@@ -12,6 +12,7 @@ import {
 import type { RawBodyRequest } from '@nestjs/common';
 import type { Request } from 'express';
 import { CreateCheckoutDto } from '../dtos/create-checkout.dto';
+import { VerifyPaymentDto } from '../dtos/verify-payment.dto';
 import { PaymentProvider } from '../gateways/payment-gateway.interface';
 import { PaymentsService } from '../services/payments.service';
 import {
@@ -34,10 +35,10 @@ import { AuthGuard } from '@nestjs/passport';
   version: '1',
 })
 export class PaymentsController {
-  constructor(private readonly payments: PaymentsService) {}
+  constructor(private readonly payments: PaymentsService) { }
 
   @Post('checkout')
-  @UseGuards(AuthGuard(['jwt', 'google']))
+  @UseGuards(AuthGuard('jwt'))
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Create a checkout session',
@@ -52,9 +53,23 @@ export class PaymentsController {
   @ApiBadRequestResponse({ description: 'Invalid provider or plan code' })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token' })
   checkout(@Req() req: Request, @Body() dto: CreateCheckoutDto) {
-    const userId = (req as Request & { user?: { id: string } }).user?.id;
-    if (!userId) throw new UnauthorizedException();
-    return this.payments.createCheckout(userId, dto.provider, dto.planCode);
+    return this.payments.createCheckout(
+      this.userId(req),
+      dto.provider,
+      dto.planCode,
+    );
+  }
+
+  @Post('razorpay/verify')
+  @HttpCode(200)
+  @UseGuards(AuthGuard('jwt'))
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Verify a Razorpay payment and activate the plan' })
+  @ApiBody({ type: VerifyPaymentDto })
+  @ApiBadRequestResponse({ description: 'Payment verification failed' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid access token' })
+  verifyRazorpay(@Req() req: Request, @Body() dto: VerifyPaymentDto) {
+    return this.payments.verifyRazorpayPayment(this.userId(req), dto);
   }
 
   @Post('webhooks/stripe')
@@ -73,6 +88,12 @@ export class PaymentsController {
     @Headers('x-razorpay-signature') signature: string,
   ) {
     return this.handle(PaymentProvider.RAZORPAY, req.rawBody, signature);
+  }
+
+  private userId(req: Request): string {
+    const userId = (req as Request & { user?: { id: string } }).user?.id;
+    if (!userId) throw new UnauthorizedException();
+    return userId;
   }
 
   private handle(

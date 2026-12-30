@@ -62,10 +62,17 @@ export function TopUpDialog({ className, currentPlanCode, label = "Top up" }: { 
             handleOpenChange(false);
             new (window as any).Razorpay({
                 key: data.keyId,
-                subscription_id: data.subscriptionId,
+                order_id: data.orderId,
+                amount: data.amount,
+                currency: data.currency,
                 name: "SourceSense.ai",
-                handler: () => {
-                    window.location.reload();
+                handler: async (response: Record<string, string>) => {
+                    try {
+                        await api.post("/v1/payments/razorpay/verify", response);
+                        window.location.reload();
+                    } catch {
+                        alert("Payment received, but we couldn't verify it. Please contact support.");
+                    }
                 },
             }).open();
         } catch (e) {

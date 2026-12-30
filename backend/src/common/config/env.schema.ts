@@ -34,6 +34,9 @@ export const envSchema = z.object({
   GOOGLE_CALLBACK_URL: z
     .string()
     .url('GOOGLE_CALLBACK_URL must be a valid URL'),
+
+  RAZORPAY_KEY_ID: z.string(),
+  RAZORPAY_KEY_SECRET: z.string(),
 });
 
 export type Env = z.infer<typeof envSchema>;
