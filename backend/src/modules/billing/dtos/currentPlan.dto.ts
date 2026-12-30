@@ -12,6 +12,7 @@ export class CurrentPlanResponseDto {
   @ApiProperty() creditsUsed!: number;
   @ApiProperty() creditsAvailable!: number;
   @ApiProperty({ type: Date, nullable: true }) creditsResetAt!: Date | null;
+  @ApiProperty({ type: String, nullable: true }) nxtPlan!: string | null;
 }
 
 export class CurrentSubscriptionResponseDto {

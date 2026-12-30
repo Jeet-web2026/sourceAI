@@ -1,12 +1,14 @@
 import { useState } from "react";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
 import { Button } from "../ui/button";
 import { cn } from "cn";
 import { api } from "../../services/api";
 import { SiRazorpay, SiStripe } from "react-icons/si";
-import { Loader2 } from "lucide-react";
+import { ArrowLeft, Check, Loader2 } from "lucide-react";
+import { usePlans, type Plan } from "../../hooks/usePlans";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../ui/card";
 
-
+const SALES_EMAIL = import.meta.env.VITE_SALES_EMAIL;
 type Provider = "stripe" | "razorpay";
 
 function loadRazorpay() {
@@ -23,16 +25,32 @@ function loadRazorpay() {
     });
 }
 
-export function TopUpDialog({ className, planCode, label = "Top up" }: { className?: string; planCode: string; label?: string }) {
+const formatPrice = ({ planPrice, currency }: Plan) =>
+    planPrice === null
+        ? "Custom"
+        : new Intl.NumberFormat("en", { style: "currency", currency }).format(planPrice / 100);
+
+export function TopUpDialog({ className, currentPlanCode, label = "Top up" }: { className?: string; currentPlanCode: string; label?: string }) {
     const [open, setOpen] = useState(false);
+    const [selected, setSelected] = useState<Plan | null>(null);
     const [loading, setLoading] = useState<Provider | null>(null);
     const [error, setError] = useState("");
+    const { data: plans, isPending, isError, refetch } = usePlans();
+
+    function handleOpenChange(next: boolean) {
+        setOpen(next);
+        if (!next) {
+            setSelected(null);
+            setError("");
+        }
+    }
 
     async function pay(provider: Provider) {
+        if (!selected) return;
         setLoading(provider);
         setError("");
         try {
-            const res = await api.post("/v1/payments/checkout", { provider, planCode });
+            const res = await api.post("/v1/payments/checkout", { provider, planCode: selected.code });
             const data = res.data.data ?? res.data;
 
             if (data.provider === "stripe") {
@@ -41,7 +59,7 @@ export function TopUpDialog({ className, planCode, label = "Top up" }: { classNa
             }
 
             if (!(await loadRazorpay())) throw new Error("Could not load Razorpay");
-            setOpen(false);
+            handleOpenChange(false);
             new (window as any).Razorpay({
                 key: data.keyId,
                 subscription_id: data.subscriptionId,
@@ -58,34 +76,117 @@ export function TopUpDialog({ className, planCode, label = "Top up" }: { classNa
     }
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogTrigger>
                 <div className={cn(className, "h-11 rounded-lg px-5 flex justify-center items-center cursor-pointer")}>{label}</div>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-sm">
+            <DialogContent
+                className={cn(
+                    "max-h-[90vh] overflow-y-auto",
+                    selected ? "sm:max-w-sm" : "w-[70vw] sm:max-w-5xl",
+                )}
+            >
                 <DialogHeader>
-                    <DialogTitle>Choose payment method</DialogTitle>
-                    <DialogDescription>You'll complete payment securely with the provider.</DialogDescription>
+                    <DialogTitle>{selected ? "Choose payment method" : "Choose a plan"}</DialogTitle>
                 </DialogHeader>
 
-                <Button variant="outline" className="h-12 justify-start gap-3 px-4" disabled={!!loading} onClick={() => pay("razorpay")}>
-                    {loading === "razorpay" ? <>
-                        <Loader2 className="animate-spin size-5" />
-                        Initializing...
-                    </> : <>
-                        <SiRazorpay aria-hidden className="size-5 text-[#3395FF]" />
-                        Razorpay (UPI, Cards)
-                    </>}
-                </Button>
-                <Button variant="outline" className="h-12 justify-start gap-3 px-4" disabled={!!loading} onClick={() => pay("stripe")}>
-                    {loading === "stripe" ? <>
-                        <Loader2 className="animate-spin size-5" />
-                        Initializing...
-                    </> : <>
-                        <SiStripe aria-hidden className="size-5 text-[#635BFF]" />
-                        Stripe (Cards)
-                    </>}
-                </Button>
+                {!selected ? (
+                    <>
+                        {isPending && <Loader2 className="mx-auto animate-spin size-6" />}
+                        {isError && (
+                            <Button variant="outline" onClick={() => refetch()}>
+                                Couldn't load plans. Try again
+                            </Button>
+                        )}
+                        <div className="grid gap-3 sm:grid-cols-3">
+                            {[...(plans ?? [])]
+                                .sort((a, b) => a.sortOrder - b.sortOrder)
+                                .map((plan) => {
+                                    const isCurrent = plan.code === currentPlanCode;
+                                    const notPayable = !plan.planPrice;
+
+                                    return (
+                                        <Card key={plan.id} className={cn("h-full", isCurrent && "bg-neutral-50 opacity-60")}>
+                                            <CardHeader>
+                                                <CardTitle>{plan.planName}</CardTitle>
+                                                <CardDescription>{plan.description}</CardDescription>
+                                                <p className="text-2xl font-semibold">{formatPrice(plan)}</p>
+                                            </CardHeader>
+
+                                            <CardContent className="flex-1">
+                                                <ul className="space-y-2">
+                                                    {[...plan.features]
+                                                        .sort((a, b) => a.sortOrder - b.sortOrder)
+                                                        .map((feature) => (
+                                                            <li key={feature.id} className="flex items-start gap-2 text-xs">
+                                                                <Check className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                                                                {feature.title}
+                                                            </li>
+                                                        ))}
+                                                </ul>
+                                            </CardContent>
+
+                                            <CardFooter>
+                                                {plan.planPrice === null && !isCurrent ? (
+                                                    <a
+                                                        href={`mailto:${SALES_EMAIL}?subject=${encodeURIComponent(`${plan.planName} plan enquiry`)}`}
+                                                        className="flex h-11 w-full items-center justify-center rounded-lg bg-neutral-950 text-sm font-semibold text-white hover:bg-neutral-800"
+                                                    >
+                                                        Contact sales
+                                                    </a>
+                                                ) : (
+                                                    <button
+                                                        type="button"
+                                                        disabled={isCurrent || notPayable}
+                                                        onClick={() => setSelected(plan)}
+                                                        className={cn(
+                                                            "flex h-11 w-full items-center justify-center rounded-lg text-sm font-semibold",
+                                                            isCurrent || notPayable
+                                                                ? "cursor-not-allowed bg-neutral-100 text-neutral-400"
+                                                                : "cursor-pointer bg-yellow-400 text-neutral-950 hover:bg-yellow-300",
+                                                        )}
+                                                    >
+                                                        {isCurrent ? "Current plan" : plan.planPrice === 0 ? "Free" : "Choose plan"}
+                                                    </button>
+                                                )}
+                                            </CardFooter>
+                                        </Card>
+                                    );
+                                })}
+                        </div>
+                    </>
+                ) : (
+                    <>
+                        <Button variant="outline" className="h-12 justify-start gap-3 px-4" disabled={!!loading} onClick={() => pay("razorpay")}>
+                            {loading === "razorpay" ? <>
+                                <Loader2 className="animate-spin size-5" />
+                                Initializing...
+                            </> : <>
+                                <SiRazorpay aria-hidden className="size-5 text-[#3395FF]" />
+                                Razorpay (UPI, Cards)
+                            </>}
+                        </Button>
+                        <Button variant="outline" className="h-12 justify-start gap-3 px-4" disabled={!!loading} onClick={() => pay("stripe")}>
+                            {loading === "stripe" ? <>
+                                <Loader2 className="animate-spin size-5" />
+                                Initializing...
+                            </> : <>
+                                <SiStripe aria-hidden className="size-5 text-[#635BFF]" />
+                                Stripe (Cards)
+                            </>}
+                        </Button>
+                        <Button
+                            variant="ghost"
+                            disabled={!!loading}
+                            onClick={() => {
+                                setSelected(null);
+                                setError("");
+                            }}
+                        >
+                            <ArrowLeft className="size-4" /> Back to plans
+                        </Button>
+                    </>
+                )}
 
                 {error && <p className="text-sm text-red-500">{error}</p>}
             </DialogContent>

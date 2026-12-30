@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserSubscription } from '../../user/model/user-subscription.entity';
-import { And, FindOperator, ILike, LessThan, MoreThanOrEqual, Repository } from 'typeorm';
+import { And, FindOperator, ILike, LessThan, MoreThan, MoreThanOrEqual, Repository } from 'typeorm';
 import {
   TransactionStatus,
   TransactionType,
@@ -10,6 +10,7 @@ import {
 import { TransactionListResponseDto } from '../dtos/transactionListResponse.dto';
 import { CurrentSubscriptionResponseDto } from '../dtos/currentPlan.dto';
 import { TransactionQueryDto } from '../dtos/transactionQuery.dto';
+import { Plans } from '../../plans/model/plan.entity';
 
 @Injectable()
 export class BillingService {
@@ -18,7 +19,9 @@ export class BillingService {
     private readonly subscriptionRepo: Repository<UserSubscription>,
     @InjectRepository(UserPaymentTransaction)
     private readonly transactionRepo: Repository<UserPaymentTransaction>,
-  ) {}
+    @InjectRepository(Plans)
+    private readonly planRepo: Repository<Plans>,
+  ) { }
 
   async getCurrentPlan(
     userId: string,
@@ -41,6 +44,11 @@ export class BillingService {
 
     const creditsTotal = sub.monthlyCredits + sub.extraCredits;
 
+    const nextPlan = await this.planRepo.findOne({
+      where: { isActive: true, sortOrder: MoreThan(sub.plan.sortOrder) },
+      order: { sortOrder: 'ASC' },
+    });
+
     return {
       subscription: {
         planName: sub.plan.planName,
@@ -53,6 +61,7 @@ export class BillingService {
         creditsUsed: sub.creditsUsed,
         creditsAvailable: Math.max(creditsTotal - sub.creditsUsed, 0),
         creditsResetAt: sub.creditsResetAt,
+        nxtPlan: nextPlan?.id ?? null
       },
     };
   }
