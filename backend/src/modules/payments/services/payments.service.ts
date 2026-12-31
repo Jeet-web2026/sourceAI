@@ -10,6 +10,8 @@ import { UpdatePaymentStatusDto } from '../dtos/update-payment-status.dto';
 import { TransactionStatus, UserPaymentTransaction } from '../../user/model/user-payment-transaction.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { PaymentStatusEvent } from '../../../common/events/payment-status.event';
 @Injectable()
 export class PaymentsService {
   constructor(
@@ -17,6 +19,7 @@ export class PaymentsService {
     private readonly razorpay: RazorpayGateway,
     @InjectRepository(UserPaymentTransaction)
     private readonly paymenttransactionRepository: Repository<UserPaymentTransaction>,
+    private readonly eventService: EventEmitter2,
   ) { }
 
   private gateway(provider: PaymentProvider): PaymentGateway {
@@ -39,15 +42,16 @@ export class PaymentsService {
     const allowedFrom =
       dto.status === TransactionStatus.CANCELLED
         ? [TransactionStatus.PENDING]
-        : [TransactionStatus.PENDING, TransactionStatus.CANCELLED, TransactionStatus.FAILED];
+        : [TransactionStatus.PENDING, TransactionStatus.CANCELLED];
+
+    const where = {
+      userId,
+      provider: PaymentProvider.RAZORPAY,
+      providerPaymentId: dto.orderId,
+    };
 
     const result = await this.paymenttransactionRepository.update(
-      {
-        userId,
-        provider: PaymentProvider.RAZORPAY,
-        providerPaymentId: dto.orderId,
-        status: In(allowedFrom),
-      },
+      { ...where, status: In(allowedFrom) },
       {
         status: dto.status,
         ...(dto.paymentId && { razorpayPaymentId: dto.paymentId }),
@@ -55,6 +59,21 @@ export class PaymentsService {
       },
     );
 
-    return { updated: (result.affected ?? 0) > 0 };
+    if (!result.affected) return { updated: false };
+
+    const payment = await this.paymenttransactionRepository.findOneByOrFail(where);
+
+    this.eventService.emit(
+      PaymentStatusEvent.NAME,
+      new PaymentStatusEvent(
+        payment.id,
+        dto.status,
+        dto.paymentId,
+        undefined,
+        dto.reason,
+      ),
+    );
+
+    return { updated: true };
   }
 }

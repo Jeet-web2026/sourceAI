@@ -27,6 +27,8 @@ import {
   PaymentProvider,
 } from './payment-gateway.interface';
 import { VerifyPaymentDto } from '../dtos/verify-payment.dto';
+import { PaymentStatusEvent } from '../../../common/events/payment-status.event';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 @Injectable()
 export class RazorpayGateway implements PaymentGateway {
@@ -36,6 +38,7 @@ export class RazorpayGateway implements PaymentGateway {
   constructor(
     private readonly config: ConfigService,
     private readonly dataSource: DataSource,
+    private readonly eventService: EventEmitter2,
   ) { }
 
   private get razorpay() {
@@ -104,7 +107,7 @@ export class RazorpayGateway implements PaymentGateway {
     );
     if (!isValid) throw new BadRequestException('Payment verification failed');
 
-    await this.dataSource.transaction(async (manager) => {
+    const paid = await this.dataSource.transaction(async (manager) => {
       const where = {
         userId,
         provider: PaymentProvider.RAZORPAY,
@@ -123,7 +126,7 @@ export class RazorpayGateway implements PaymentGateway {
         },
         { status: TransactionStatus.PAID },
       );
-      if (!affected) return;
+      if (!affected) return null;
 
       const payment = await manager.findOneByOrFail(UserPaymentTransaction, where);
       const plan = await manager.findOneByOrFail(Plans, { id: payment.planId! });
@@ -145,7 +148,21 @@ export class RazorpayGateway implements PaymentGateway {
       );
 
       await manager.increment(UserSubscription, { userId }, 'monthlyCredits', plan.credits);
+
+      return { transactionId: payment.id, periodEnd };
     });
+
+    if (paid) {
+      this.eventService.emit(
+        PaymentStatusEvent.NAME,
+        new PaymentStatusEvent(
+          paid.transactionId,
+          TransactionStatus.PAID,
+          dto.razorpay_payment_id,
+          paid.periodEnd,
+        ),
+      );
+    }
 
     return { status: 'ok' };
   }
