@@ -1,5 +1,11 @@
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import PDFDocument = require('pdfkit');
+/* eslint-disable @typescript-eslint/no-require-imports */
+// makes Vercel bundle the font files pdfkit loads at runtime
+require('pdfkit/standard-fonts/Helvetica');
+require('pdfkit/standard-fonts/HelveticaBold');
+require('pdfkit/standard-fonts/TimesBold');
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 export interface ReceiptData {
   receiptNo: string;
