@@ -1,6 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { SubscriptionStatus } from '../../user/model/user-subscription.entity';
-import { PlanFeature } from '../../plans/model/plan-feature.entity';
 
 export class CurrentPlanResponseDto {
   @ApiProperty() planName!: string;
