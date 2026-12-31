@@ -14,11 +14,13 @@ import {
 import DashboardLayout from "../../layouts/dashboardLayout";
 import { selectUser } from "../../store/auth/authSlice";
 import { CreditHistoryTable, type LedgerEntry } from "./credit-history-table";
+import { useSubscriptionData } from "../../hooks/useSubscriptionData";
+import { Button } from "../../components/ui/button";
+import FullScreenLoader from "../common/fullscreenLoader";
 
 
 type PaymentMethod = { brand: string; last4: string; expires: string };
 
-const credits = { used: 120, total: 500 };
 const documentCount = 24;
 const paymentMethod: PaymentMethod | null = { brand: "Visa", last4: "4242", expires: "08/28" };
 
@@ -86,9 +88,28 @@ function CardLink({
 export const Dashboard = () => {
     const user = useSelector(selectUser);
     const firstName = user?.name?.split(" ")[0];
+    const { data, error, retry } = useSubscriptionData()
 
-    const percent = Math.min(100, Math.round((credits.used / credits.total) * 100));
-    const left = Math.max(0, credits.total - credits.used);
+    if (error) {
+        return (
+            <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-[#faf9f6]">
+                <p className="text-sm text-red-600">We couldn't load your billing details.</p>
+                <Button variant="outline" onClick={retry}>
+                    Try again
+                </Button>
+            </div>
+        )
+    }
+
+    if (!data) {
+        return (
+            <FullScreenLoader />
+        )
+    }
+
+    const { used, total } = data.credits;
+    const percent = Math.min(100, Math.round((used / total) * 100));
+    const left = Math.max(0, total - used);
 
     return (
         <DashboardLayout>
@@ -104,8 +125,8 @@ export const Dashboard = () => {
                 <div className="grid gap-4 md:grid-cols-3">
                     <StatCard icon={Zap} label="Credits used">
                         <p className="text-3xl font-semibold tabular-nums text-neutral-900">
-                            {credits.used}
-                            <span className="text-base font-normal text-neutral-500"> / {credits.total}</span>
+                            {used}
+                            <span className="text-base font-normal text-neutral-500"> / {total}</span>
                         </p>
                         <div
                             className="mt-3 h-2 overflow-hidden rounded-full bg-neutral-100"

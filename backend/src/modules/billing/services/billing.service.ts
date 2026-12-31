@@ -29,7 +29,7 @@ export class BillingService {
     private readonly transactionRepo: Repository<UserPaymentTransaction>,
     @InjectRepository(Plans)
     private readonly planRepo: Repository<Plans>,
-  ) {}
+  ) { }
 
   async getCurrentPlan(
     userId: string,
@@ -55,6 +55,7 @@ export class BillingService {
     const nextPlan = await this.planRepo.findOne({
       where: { isActive: true, sortOrder: MoreThan(sub.plan.sortOrder) },
       order: { sortOrder: 'ASC' },
+      relations: { features: true },
     });
 
     return {
@@ -70,6 +71,13 @@ export class BillingService {
         creditsAvailable: Math.max(creditsTotal - sub.creditsUsed, 0),
         creditsResetAt: sub.creditsResetAt,
         nxtPlan: nextPlan?.id ?? null,
+        nxtPlanPrice: nextPlan?.planPrice ?? 0,
+        nxtPlanName: nextPlan?.planName ?? null,
+        nxtPlanFeatures: nextPlan?.features
+          ?.sort((a, b) => a.sortOrder - b.sortOrder)
+          .slice(-3)
+          .map((feature) => feature.title) ?? null,
+        nxtPlanCode: nextPlan?.code ?? null
       },
     };
   }

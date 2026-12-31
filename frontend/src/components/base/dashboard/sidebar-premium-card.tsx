@@ -6,6 +6,7 @@ type SidebarPremiumCardProps = {
     currentCredits?: number;
     nextCredits?: number;
     features?: string[];
+    nextPlanCode?: string
 };
 
 const defaultFeatures = [
@@ -19,6 +20,7 @@ export function SidebarPremiumCard({
     currentCredits = 500,
     nextCredits = 1500,
     features = defaultFeatures,
+    nextPlanCode = "pro"
 }: SidebarPremiumCardProps) {
     const ratio = currentCredits > 0 ? nextCredits / currentCredits : 0;
     const showMultiplier = ratio > 1;
@@ -60,7 +62,7 @@ export function SidebarPremiumCard({
             </ul>
 
             <Link
-                to="/dashboard/subscription"
+                to={'/dashboard/subscription/?plan=' + nextPlanCode}
                 className="mt-4 flex h-9 w-full items-center justify-center rounded-lg bg-yellow-400 text-sm font-semibold text-neutral-950 transition-colors hover:bg-yellow-500"
             >
                 See {nextPlan} plan

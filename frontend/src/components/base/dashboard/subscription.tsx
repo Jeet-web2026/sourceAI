@@ -101,7 +101,11 @@ export type SubscriptionData = {
     creditsResetAt: string | null
     paymentMethod: { brand: string; last4: string; expires: string } | null
     invoices: Invoice[],
-    nxtPlan: string | null
+    nxtPlan: string | null,
+    nxtPlanPrice: number | null,
+    nxtPlanName: string | null,
+    nxtPlanFeatures: string[] | null
+    nxtPlanCode: string | null
 }
 
 type Props = {
