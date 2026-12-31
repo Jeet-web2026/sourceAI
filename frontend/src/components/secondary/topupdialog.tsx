@@ -88,9 +88,10 @@ export function TopUpDialog({ className, currentPlanCode, label = "Top up" }: { 
                     }
                 },
                 modal: {
-                    ondismiss: () => {
+                    ondismiss: async () => {
                         void updateStatus("cancelled");
                         setTimeout(() => setOpen(false));
+                        await queryClient.invalidateQueries({ queryKey: ["subscription"] })
                         setError((previous) => previous || "Payment cancelled.");
                     },
                 },

@@ -18,7 +18,8 @@
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
-    "seed:plans": "ts-node -r tsconfig-paths/register src/common/seeders/plan.seed.ts"
+    "seed:plans": "ts-node -r tsconfig-paths/register src/common/seeders/plan.seed.ts",
+    "stripe:listen": "stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,charge.refunded --forward-to localhost:4000/v1/payments/webhooks/stripe"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
