@@ -86,14 +86,14 @@ export type Invoice = {
     description: string
     amount: number
     currency: CurrencyCode
-    status: "paid" | "open" | "failed" | "refunded"
+    status: "paid" | "open" | "failed" | "refunded" | "cancelled"
     credits?: number
 }
 
 export type SubscriptionData = {
     subscribed: boolean
     plan: PlanId
-    status: "active" | "canceling"
+    status: "active" | "past_due" | "cancelled" | "expired"
     renewsOn: string
     currency: CurrencyCode
     amount: number | null
@@ -174,6 +174,13 @@ const YELLOW_BTN = "bg-yellow-400 font-semibold text-neutral-950 hover:bg-yellow
 const CARD = "gap-0 rounded-lg border-neutral-200/70 bg-white py-0 shadow-none"
 const HEAD = "px-6 pb-0 pt-6"
 const BODY = "px-6 pb-6 pt-0"
+const STATUS_BADGE = {
+    paid: { label: "Paid", className: "rounded-sm border-green-200 bg-green-50 text-green-700 dark:border-green-900 dark:bg-green-950 dark:text-green-400" },
+    open: { label: "Open", className: "rounded-sm border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-400" },
+    failed: { label: "Failed", className: "rounded-sm border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400" },
+    refunded: { label: "Refunded", className: "rounded-sm border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-400" },
+    cancelled: { label: "Cancelled", className: "rounded-sm border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-900 dark:bg-orange-950 dark:text-orange-400" },
+} as const;
 
 export function Subscription(handlers: Omit<Props, "data">) {
     const { data, error, retry } = useSubscriptionData()
@@ -240,7 +247,7 @@ function SubscriptionView({
     const days = data.creditsResetAt ? daysUntil(data.creditsResetAt) : null
     const renewsLabel = fmtLong(data.renewsOn)
     const isFree = plan === "free"
-    const canceling = status === "canceling"
+    const canceling = status === "cancelled"
 
     const monthOptions = React.useMemo(
         () => Array.from(new Set(data.invoices.map((i) => fmtMonth(i.date)))),
@@ -295,7 +302,7 @@ function SubscriptionView({
         void run(
             () => onCancel?.(),
             () => {
-                setStatus("canceling")
+                setStatus("cancelled")
                 setCancelDialog(false)
             }
         )
@@ -578,21 +585,26 @@ function SubscriptionView({
                                                         <span className="block truncate font-semibold">{inv.description}</span>
                                                         <span className="block text-sm text-neutral-500">
                                                             {fmtShort(inv.date)} ·{" "}
-                                                            <span
-                                                                className={cn(
-                                                                    inv.status === "failed" && "text-red-600",
-                                                                    inv.status === "open" && "text-amber-600"
-                                                                )}
-                                                            >
-                                                                {{ paid: "Paid", open: "Open", failed: "Failed", refunded: "Refunded" }[inv.status]}
-                                                            </span>
                                                         </span>
                                                     </span>
                                                     <span className="flex flex-col items-end gap-1">
-                                                        <span className="font-semibold tabular-nums">
-                                                            −{formatPrice(inv.amount, inv.currency)}
+                                                        <span
+                                                            className={cn(
+                                                                "font-semibold tabular-nums",
+                                                                inv.status === "paid" && "text-green-600 dark:text-green-400"
+                                                            )}
+                                                        >
+                                                            {inv.status === "paid" && Number(inv.amount) > 0 && "+"}
+                                                            {formatPrice(inv.amount, inv.currency)}
                                                         </span>
-                                                        {inv.credits ? (
+
+                                                        {inv.status !== "paid" && (
+                                                            <Badge variant="outline" className={cn(STATUS_BADGE[inv.status]?.className)}>
+                                                                {STATUS_BADGE[inv.status]?.label ?? inv.status}
+                                                            </Badge>
+                                                        )}
+
+                                                        {inv.status === "paid" && inv.credits ? (
                                                             <Badge className="bg-green-100 px-1.5 py-0 text-xs font-medium text-green-700 hover:bg-green-100">
                                                                 +{inv.credits} credits
                                                             </Badge>

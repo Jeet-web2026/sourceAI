@@ -22,6 +22,7 @@ export enum TransactionStatus {
   PAID = 'paid',
   FAILED = 'failed',
   REFUNDED = 'refunded',
+  CANCELLED = 'cancelled'
 }
 
 @Entity('payment_transactions')
@@ -69,6 +70,9 @@ export class UserPaymentTransaction {
 
   @Column({ type: 'enum', enum: PaymentProvider, nullable: true })
   provider!: PaymentProvider | null;
+
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  failureReason!: string | null;
 
   @Column({ type: 'varchar', nullable: true })
   providerPaymentId!: string | null;

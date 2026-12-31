@@ -64,6 +64,10 @@ export function TopUpDialog({ className, currentPlanCode, label = "Top up" }: { 
                 setError(message);
             };
 
+            const updateStatus = (status: "failed" | "cancelled", extra?: { paymentId?: string; reason?: string }) =>
+                api.patch("/v1/payments/razorpay/status", { orderId: data.orderId, status, ...extra })
+                    .catch(console.error);
+
             const checkout = new (window as any).Razorpay({
                 key: data.keyId,
                 order_id: data.orderId,
@@ -72,23 +76,29 @@ export function TopUpDialog({ className, currentPlanCode, label = "Top up" }: { 
                 name: "SourceSense.ai",
                 handler: async (response: Record<string, string>) => {
                     try {
+                        setLoading(provider)
                         await api.post("/v1/payments/razorpay/verify", response);
                         window.location.reload();
                     } catch {
                         showError("Payment received, but we couldn't verify it. Please contact support.");
+                    } finally {
+                        setLoading(null)
                     }
                 },
                 modal: {
                     ondismiss: () => {
-                        setTimeout(() => {
-                            setOpen(false);
-                        }, 1000)
+                        void updateStatus("cancelled");
+                        setTimeout(() => setOpen(false));
                         setError((previous) => previous || "Payment cancelled.");
                     },
                 },
             });
 
             checkout.on("payment.failed", (response: any) => {
+                void updateStatus("failed", {
+                    paymentId: response.error?.metadata?.payment_id,
+                    reason: response.error?.description,
+                });
                 setError(response.error?.description ?? "Payment failed.");
             });
 
@@ -127,7 +137,7 @@ export function TopUpDialog({ className, currentPlanCode, label = "Top up" }: { 
                             {[...(plans ?? [])]
                                 .sort((a, b) => a.sortOrder - b.sortOrder)
                                 .map((plan) => {
-                                    const isCurrent = plan.code === currentPlanCode;
+                                    const isCurrent = plan.code === currentPlanCode || plan.planPrice === 0;
                                     const notPayable = !plan.planPrice;
 
                                     return (
@@ -171,7 +181,7 @@ export function TopUpDialog({ className, currentPlanCode, label = "Top up" }: { 
                                                                 : "cursor-pointer bg-yellow-400 text-neutral-950 hover:bg-yellow-300",
                                                         )}
                                                     >
-                                                        {isCurrent ? "Current plan" : plan.planPrice === 0 ? "Free" : "Choose plan"}
+                                                        {isCurrent ? plan.planPrice === 0 ? "Free" : "Choose plan" : "Current plan"}
                                                     </button>
                                                 )}
                                             </CardFooter>

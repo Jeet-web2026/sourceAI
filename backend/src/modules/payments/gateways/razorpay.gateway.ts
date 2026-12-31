@@ -10,7 +10,7 @@ import { ConfigService } from '@nestjs/config';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import Razorpay = require('razorpay');
 import { validatePaymentVerification } from 'razorpay/dist/utils/razorpay-utils';
-import { DataSource } from 'typeorm';
+import { DataSource, In } from 'typeorm';
 import { Plans } from '../../plans/model/plan.entity';
 import {
   TransactionStatus,
@@ -36,7 +36,7 @@ export class RazorpayGateway implements PaymentGateway {
   constructor(
     private readonly config: ConfigService,
     private readonly dataSource: DataSource,
-  ) {}
+  ) { }
 
   private get razorpay() {
     return (this.client ??= new Razorpay({
@@ -113,18 +113,20 @@ export class RazorpayGateway implements PaymentGateway {
 
       const { affected } = await manager.update(
         UserPaymentTransaction,
-        { ...where, status: TransactionStatus.PENDING },
+        {
+          ...where,
+          status: In([
+            TransactionStatus.PENDING,
+            TransactionStatus.FAILED,
+            TransactionStatus.CANCELLED,
+          ]),
+        },
         { status: TransactionStatus.PAID },
       );
       if (!affected) return;
 
-      const payment = await manager.findOneByOrFail(
-        UserPaymentTransaction,
-        where,
-      );
-      const plan = await manager.findOneByOrFail(Plans, {
-        id: payment.planId!,
-      });
+      const payment = await manager.findOneByOrFail(UserPaymentTransaction, where);
+      const plan = await manager.findOneByOrFail(Plans, { id: payment.planId! });
 
       const periodEnd = new Date();
       periodEnd.setDate(periodEnd.getDate() + (plan.validityDays ?? 30));
@@ -141,6 +143,8 @@ export class RazorpayGateway implements PaymentGateway {
         },
         ['userId'],
       );
+
+      await manager.increment(UserSubscription, { userId }, 'monthlyCredits', plan.credits);
     });
 
     return { status: 'ok' };

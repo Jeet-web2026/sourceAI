@@ -4,6 +4,7 @@ import {
   Controller,
   Headers,
   HttpCode,
+  Patch,
   Post,
   Req,
   UnauthorizedException,
@@ -27,6 +28,9 @@ import {
 import { ApiStandardErrorResponses } from '../../auth/helper/auth-swagger.helper';
 import { CheckoutResponseDto } from '../types/checkoutResponse.dto';
 import { AuthGuard } from '@nestjs/passport';
+import { CurrentUser } from '../../auth/decorators/current-user.decorator';
+import { User } from '../../user/model/user.entity';
+import { UpdatePaymentStatusDto } from '../dtos/update-payment-status.dto';
 
 @ApiTags('Payments')
 @ApiStandardErrorResponses()
@@ -35,7 +39,7 @@ import { AuthGuard } from '@nestjs/passport';
   version: '1',
 })
 export class PaymentsController {
-  constructor(private readonly payments: PaymentsService) {}
+  constructor(private readonly payments: PaymentsService) { }
 
   @Post('checkout')
   @UseGuards(AuthGuard(['jwt', 'google']))
@@ -88,6 +92,13 @@ export class PaymentsController {
     @Headers('x-razorpay-signature') signature: string,
   ) {
     return this.handle(PaymentProvider.RAZORPAY, req.rawBody, signature);
+  }
+
+  @Patch('razorpay/status')
+  @HttpCode(200)
+  @UseGuards(AuthGuard(['jwt', 'google']))
+  updateStatus(@CurrentUser() user: User, @Body() dto: UpdatePaymentStatusDto) {
+    return this.payments.updateStatus(user.id, dto);
   }
 
   private userId(req: Request): string {
