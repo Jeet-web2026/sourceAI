@@ -63,15 +63,12 @@ export class PaymentsService {
 
     const payment = await this.paymenttransactionRepository.findOneByOrFail(where);
 
-    this.eventService.emit(
-      PaymentStatusEvent.NAME,
-      new PaymentStatusEvent(
-        payment.id,
-        dto.status,
-        dto.paymentId,
-        undefined,
-        dto.reason,
-      ),
+    this.razorpay.sendPaymentEmail(
+      payment.id,
+      dto.status,
+      dto.paymentId,
+      undefined,
+      dto.reason,
     );
 
     return { updated: true };
