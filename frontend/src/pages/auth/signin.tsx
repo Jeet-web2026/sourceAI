@@ -7,10 +7,9 @@ import { Input } from "../../components/ui/input";
 import { authService } from "../../services/auth/auth";
 import { Loader2 } from "lucide-react";
 import { LoadingText } from "../../components/secondary/loadingText";
-import { useQueryClient } from "@tanstack/react-query";
-import { ME_KEY } from "../../hooks/useCurrentUser";
 import { setUser } from "../../store/auth/authSlice";
 import { useAppDispatch } from "../../store";
+import { resetQueryCache } from "../../lib/queryClient";
 
 const PENDING_KEY = "signin:pending";
 type Pending = { userId: string; email: string; message: string };
@@ -37,7 +36,6 @@ const VERIFYING_STEPS = ["Checking your code", "Verifying your email", "Welcome 
 
 export default function SignIn() {
     const dispatch = useAppDispatch();
-    const qc = useQueryClient();
     const navigate = useNavigate();
     const [email, setEmail] = useState("");
     const [code, setCode] = useState("");
@@ -80,8 +78,8 @@ export default function SignIn() {
         setLoading(true);
         try {
             const res = await authService.verify({ userId: pending.userId, code: code.trim() });
+            await resetQueryCache();
             dispatch(setUser(res));
-            await qc.invalidateQueries({ queryKey: ME_KEY });
 
             savePending(null);
             navigate("/dashboard", { replace: true });

@@ -11,8 +11,7 @@ import { useAppDispatch } from "../../store";
 import { Alert, AlertTitle } from "../../components/ui/alert";
 import { AlertCircleIcon, Loader2 } from "lucide-react";
 import { LoadingText } from "../../components/secondary/loadingText";
-import { useQueryClient } from "@tanstack/react-query";
-import { ME_KEY } from "../../hooks/useCurrentUser";
+import { resetQueryCache } from "../../lib/queryClient";
 
 const PENDING_KEY = "signup:pending";
 type Pending = { userId: string; email: string; message?: string };
@@ -51,7 +50,6 @@ function FieldErrors({ id, messages }: { id: string; messages?: string[] }) {
 }
 
 export default function SignUp() {
-    const qc = useQueryClient();
     const dispatch = useAppDispatch();
     const navigate = useNavigate();
     const [name, setName] = useState("");
@@ -113,8 +111,8 @@ export default function SignUp() {
         setLoading(true);
         try {
             const res = await authService.verify({ userId: pending.userId, code: code.trim() });
+            await resetQueryCache();
             dispatch(setUser(res));
-            await qc.invalidateQueries({ queryKey: ME_KEY });
 
             savePending(null);
             navigate("/dashboard", { replace: true });
