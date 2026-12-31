@@ -16,6 +16,8 @@ import LogoMark from "../header/logoMark";
 import { authService } from "../../../services/auth/auth";
 import { useAppDispatch } from "../../../store";
 import { clearUser } from "../../../store/auth/authSlice";
+import { useState } from "react";
+import { LogoutDialog } from "../logoutDialog";
 
 const menuItems = [
     { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -29,6 +31,7 @@ export function DashboardSidebar() {
     const { pathname } = useLocation();
     const navigate = useNavigate();
     const dispatch = useAppDispatch();
+    const [logoutOpen, setLogoutOpen] = useState(false);
 
     const isActive = (href: string) =>
         href === "/dashboard" ? pathname === href : pathname.startsWith(href);
@@ -87,12 +90,18 @@ export function DashboardSidebar() {
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton
-                            onClick={handleLogout}
+                            onClick={() => setLogoutOpen(true)}
                             className="h-10 gap-3 rounded-lg px-3 text-neutral-700 hover:!bg-neutral-100 hover:text-neutral-900 cursor-pointer"
                         >
                             <i className="ri-shut-down-line"></i>
                             <span className="text-sm">Log out</span>
                         </SidebarMenuButton>
+
+                        <LogoutDialog
+                            open={logoutOpen}
+                            onOpenChange={setLogoutOpen}
+                            onConfirm={handleLogout}
+                        />
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarFooter>

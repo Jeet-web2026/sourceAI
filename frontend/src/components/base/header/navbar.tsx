@@ -18,6 +18,7 @@ import {
 } from "../../ui/dropdown-menu";
 import { CreditCard, LogOut, Settings, User } from "lucide-react";
 import { api } from "../../../services/api";
+import { LogoutDialog } from "../logoutDialog";
 
 const links = [
     { to: "/#features", label: "Features" },
@@ -30,6 +31,7 @@ export default function Navbar() {
     const [open, setOpen] = useState(false);
     const dispatch = useAppDispatch();
     const { data: user, isPending } = useCurrentUser();
+    const [logoutOpen, setLogoutOpen] = useState(false);
 
     const onLogout = async () => {
         setOpen(false);
@@ -141,7 +143,7 @@ export default function Navbar() {
                                             <DropdownMenuSeparator />
                                             <DropdownMenuGroup>
                                                 <DropdownMenuItem
-                                                    onClick={onLogout}
+                                                    onClick={() => setLogoutOpen(true)}
                                                     className="cursor-pointer text-red-600 focus:text-red-600"
                                                 >
                                                     <LogOut className="size-4" />
@@ -150,6 +152,12 @@ export default function Navbar() {
                                             </DropdownMenuGroup>
                                         </DropdownMenuContent>
                                     </DropdownMenu>
+
+                                    <LogoutDialog
+                                        open={logoutOpen}
+                                        onOpenChange={setLogoutOpen}
+                                        onConfirm={onLogout}
+                                    />
                                 </div>
                             </>
                         ) : (
