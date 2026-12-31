@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SentMessageInfo } from 'nodemailer';
-import type { Transporter } from 'nodemailer';
+import type { Attachment, Transporter } from 'nodemailer';
 import { MAIL_TRANSPORTER } from './mail.provider';
 
 export interface SendMailOptions {
@@ -10,6 +10,7 @@ export interface SendMailOptions {
   html: string;
   text?: string;
   from?: string;
+  attachments? : Attachment[];
 }
 
 @Injectable()
@@ -34,6 +35,7 @@ export class MailService {
         subject: options.subject,
         text: options.text ?? this.stripHtml(options.html),
         html: options.html,
+        attachments: options.attachments,
       });
 
       this.logger.log(

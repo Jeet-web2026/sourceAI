@@ -345,7 +345,7 @@ function SubscriptionView({
                     <Select value={currency} onValueChange={changeCurrency}>
                         <SelectTrigger
                             aria-label="Billing currency"
-                            className="h-11 w-full gap-2 rounded-lg border-neutral-200 bg-white pl-4 pr-3 shadow-none sm:w-auto"
+                            className="h-11 w-full gap-2 hidden rounded-lg border-neutral-200 bg-white pl-4 pr-3 shadow-none sm:w-auto"
                         >
                             <span className="text-sm font-normal text-neutral-500">Pay in</span>
                             <SelectValue>
