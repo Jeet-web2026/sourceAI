@@ -11,8 +11,6 @@ import {
   UserPaymentTransaction,
 } from '../../modules/user/model/user-payment-transaction.entity';
 
-const FREE_MONTHLY_CREDITS = 100;
-
 @Injectable()
 export class UserRegisteredListener {
   constructor(private readonly dataSource: DataSource) {}
@@ -34,7 +32,7 @@ export class UserRegisteredListener {
         manager.create(UserSubscription, {
           userId,
           planId: plan.id,
-          monthlyCredits: FREE_MONTHLY_CREDITS,
+          monthlyCredits: plan.credits,
           creditsResetAt: resetAt,
         }),
       );
@@ -45,9 +43,9 @@ export class UserRegisteredListener {
           planId: plan.id,
           type: TransactionType.SUBSCRIPTION,
           status: TransactionStatus.PAID,
-          description: 'Free plan',
-          amount: 0,
-          currency: 'INR',
+          description: plan.description,
+          amount: plan.planPrice ?? 0,
+          currency: plan.currency,
           provider: null,
         }),
       );

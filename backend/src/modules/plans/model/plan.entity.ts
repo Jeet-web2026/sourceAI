@@ -43,6 +43,9 @@ export class Plans {
   @Column({ type: 'varchar', nullable: true })
   razorpayPlanId!: string | null;
 
+  @Column({ type: 'int', default: 0 })
+  credits!: number;
+
   @Column({ type: 'varchar', nullable: true })
   stripePriceId!: string | null;
 

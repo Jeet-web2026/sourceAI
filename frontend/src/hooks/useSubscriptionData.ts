@@ -84,7 +84,7 @@ export function useSubscriptionData() {
                 setData({
                     subscribed,
                     plan: (subscribed ? plan?.planName.toLowerCase() : "free") as PlanId,
-                    status: plan?.cancelAtPeriodEnd || plan?.status === "cancelled" ? "canceling" : "active",
+                    status: plan?.status ?? "expired",
                     renewsOn: plan?.renewsAt ?? "",
                     currency,
                     amount: plan?.amount != null ? toMajor(plan.amount, currency) : null,

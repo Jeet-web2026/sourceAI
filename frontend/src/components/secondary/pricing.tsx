@@ -15,15 +15,20 @@ type Size = keyof typeof sizes;
 
 function priceOf(plan: Plan) {
     if (plan.planPrice === null) return { price: "Custom", note: "quote" };
-    const price = new Intl.NumberFormat("en-US", {
+
+    const amount = plan.planPrice / 100;
+    const price = new Intl.NumberFormat(plan.currency === "INR" ? "en-IN" : "en-US", {
         style: "currency",
         currency: plan.currency,
-        minimumFractionDigits: plan.planPrice % 100 ? 2 : 0,
-    }).format(plan.planPrice / 100);
+        minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+        maximumFractionDigits: 2,
+    }).format(amount);
+
     const note = plan.planPrice === 0 ? "forever"
         : plan.validityDays === 30 ? "per month"
             : plan.validityDays === 365 ? "per year"
                 : plan.validityDays ? `for ${plan.validityDays} days` : "";
+
     return { price, note };
 }
 
