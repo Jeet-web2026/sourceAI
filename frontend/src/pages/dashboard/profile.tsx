@@ -1,5 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { BadgeCheck, AlertCircle, Copy, Check, Gift, Phone, Mail, User, CalendarIcon } from "lucide-react";
+import { format } from "date-fns";
+import { cn } from "cn";
+import { toast } from "sonner";
 import DashboardLayout from "../../layouts/dashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
 import { Label } from "../../components/ui/label";
@@ -8,13 +11,10 @@ import { Button, buttonVariants } from "../../components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
 import { Input } from "../../components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/popover";
-import { format } from "date-fns";
 import { Calendar } from "../../components/ui/calendar";
-import { cn } from "cn";
-import { api } from "../../services/api";
 import FullScreenLoader from "../common/fullscreenLoader";
 import MobileVerification from "../auth/mobileNumberverification";
-
+import { useCurrentUser, useUpdateProfile } from "../../hooks/useCurrentUser";
 
 const COUNTRIES = [
     { code: "IN", dial: "+91", name: "India" },
@@ -25,6 +25,7 @@ const COUNTRIES = [
     { code: "AU", dial: "+61", name: "Australia" },
     { code: "CA", dial: "+1", name: "Canada" },
 ];
+
 const GENDERS = [
     { value: "male", label: "Male" },
     { value: "female", label: "Female" },
@@ -32,90 +33,68 @@ const GENDERS = [
     { value: "na", label: "Prefer not to say" },
 ];
 
-type ProfileUser = {
-    email: string;
-    id: string;
-    isEmailVerified: boolean;
-    lastLoginAt: string;
-    name: string;
-    signedUpAt: string;
-};
+type DetailField = "firstName" | "lastName" | "gender" | "company" | "location";
 
 export default function Profile() {
+    const { data: user, isPending, error } = useCurrentUser();
+    const updateProfile = useUpdateProfile();
+
     const [country, setCountry] = useState("IN");
-    const [user, setUser] = useState<ProfileUser | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [loadError, setLoadError] = useState("");
     const [mobile, setMobile] = useState("");
     const [copied, setCopied] = useState(false);
     const [dob, setDob] = useState<Date | undefined>();
     const [dobOpen, setDobOpen] = useState(false);
-    const [details, setDetails] = useState({
-        firstName: "",
-        lastName: "",
+    const [edits, setEdits] = useState<Partial<Record<DetailField, string>>>({});
+
+    const [first = "", ...rest] = (user?.name ?? "").trim().split(/\s+/);
+    const details: Record<DetailField, string> = {
+        firstName: first,
+        lastName: rest.join(" "),
         gender: "",
         company: "",
         location: "",
-    });
+        ...edits,
+    };
 
-    useEffect(() => {
-        let ignore = false;
-
-        const fetchUser = async () => {
-            try {
-                const res = await api.get("/v1/user/me");
-
-                const u: ProfileUser = res.data.data ?? res.data;
-                if (ignore) return;
-
-                setUser(u);
-
-                const [firstName = "", ...rest] = (u.name ?? "").trim().split(/\s+/);
-
-                setDetails((prev) => ({ ...prev, firstName, lastName: rest.join(" ") }));
-            } catch (e) {
-                if (!ignore) setLoadError(e instanceof Error ? e.message : "Failed to load profile.");
-            } finally {
-                if (!ignore) setLoading(false);
-            }
-        };
-
-        fetchUser();
-        return () => {
-            ignore = true;
-        };
-    }, []);
-
-    const [randomCode] = useState(() =>
-        Array.from({ length: 23 }, (_, i) =>
-            i === 0 ? 1 + Math.floor(Math.random() * 9) : Math.floor(Math.random() * 10)
-        ).join("")
-    );
-
-    const refCode = user?.signedUpAt ?? randomCode;
+    const refCode = user?.signedUpAt ?? "";
     const referralLink = `${window.location.origin}/referomeone?ref=${encodeURIComponent(refCode)}`;
     const dial = COUNTRIES.find((c) => c.code === country)?.dial;
 
     const handleDetailChange = (e: React.ChangeEvent<HTMLInputElement>) =>
-        setDetails((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+        setEdits((prev) => ({ ...prev, [e.target.name]: e.target.value }));
 
     const handleCopy = async () => {
-        await navigator.clipboard.writeText(referralLink);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
+        try {
+            await navigator.clipboard.writeText(referralLink);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch {
+            toast.error("Couldn't copy the link");
+        }
     };
 
     const handleSaveDetails = (e: React.FormEvent) => {
         e.preventDefault();
-        console.log({ ...details, dob });
+
+        updateProfile.mutate(
+            {
+                name: `${details.firstName} ${details.lastName}`.trim(),
+                gender: details.gender,
+                company: details.company,
+                location: details.location,
+                dob: dob ? format(dob, "yyyy-MM-dd") : undefined,
+            },
+            {
+                onSuccess: () => toast.success("Profile updated"),
+                onError: () => toast.error("Couldn't update your profile"),
+            }
+        );
     };
 
-    if (loading || !user) {
+    if (!user) {
         return (
             <DashboardLayout>
-                {loading ? <>
-                    <FullScreenLoader />
-                </> : loadError || "Profile not found."}
+                {isPending ? <FullScreenLoader /> : error?.message ?? "Profile not found."}
             </DashboardLayout>
         );
     }
@@ -135,7 +114,7 @@ export default function Profile() {
                         <div className="space-y-2">
                             <Label>Email address</Label>
                             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/40 px-4 py-3">
-                                <span className="text-sm font-medium">{user.email ?? ""}</span>
+                                <span className="text-sm font-medium">{user.email}</span>
                                 {user.isEmailVerified ? (
                                     <Badge className="gap-1 bg-green-100 text-green-700 hover:bg-green-100">
                                         <BadgeCheck className="h-3.5 w-3.5" /> Verified
@@ -249,9 +228,9 @@ export default function Profile() {
                                     <Select
                                         items={GENDERS}
                                         value={details.gender || null}
-                                        onValueChange={(v) => setDetails((p) => ({ ...p, gender: v ?? "" }))}
+                                        onValueChange={(v) => setEdits((p) => ({ ...p, gender: v ?? "" }))}
                                     >
-                                        <SelectTrigger className="rounded-lg w-full">
+                                        <SelectTrigger className="w-full rounded-lg">
                                             <SelectValue placeholder="Select gender" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -273,8 +252,8 @@ export default function Profile() {
                                 </div>
                             </div>
                             <div className="flex justify-end">
-                                <Button type="submit" className="rounded-lg">
-                                    Save changes
+                                <Button type="submit" className="rounded-lg" disabled={updateProfile.isPending}>
+                                    {updateProfile.isPending ? "Saving..." : "Save changes"}
                                 </Button>
                             </div>
                         </form>
@@ -300,9 +279,6 @@ export default function Profile() {
                                 {copied ? "Copied" : "Copy link"}
                             </Button>
                         </div>
-                        <p className="text-xs text-muted-foreground">
-                            Your code: <span className="font-semibold">1234</span>
-                        </p>
                     </CardContent>
                 </Card>
             </div>

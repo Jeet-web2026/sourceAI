@@ -16,6 +16,11 @@ import LogoMark from "../header/logoMark";
 import { authService } from "../../../services/auth/auth";
 import { useAppDispatch } from "../../../store";
 import { clearUser } from "../../../store/auth/authSlice";
+import { useState } from "react";
+import { LogoutDialog } from "../logoutDialog";
+import { Skeleton } from "../../ui/skeleton";
+import { persister, queryClient } from "../../../lib/queryClient";
+import { useSubscriptionData } from "../../../hooks/useSubscriptionData";
 
 const menuItems = [
     { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
@@ -29,12 +34,16 @@ export function DashboardSidebar() {
     const { pathname } = useLocation();
     const navigate = useNavigate();
     const dispatch = useAppDispatch();
+    const [logoutOpen, setLogoutOpen] = useState(false);
+    const { data, error, retry } = useSubscriptionData();
 
     const isActive = (href: string) =>
         href === "/dashboard" ? pathname === href : pathname.startsWith(href);
 
     const handleLogout = async () => {
         await authService.logout();
+        queryClient.clear();
+        await persister.removeClient();
         dispatch(clearUser());
         navigate("/signin", { replace: true });
     };
@@ -82,17 +91,41 @@ export function DashboardSidebar() {
             </SidebarContent>
 
             <SidebarFooter className="gap-3 bg-white p-3">
-                <SidebarPremiumCard nextPlan="Premium" currentCredits={200} nextCredits={1500} />
+
+                {error ? (
+                    <div className="rounded-lg border p-3 text-sm">
+                        <p className="text-red-600">Couldn't load your plan.</p>
+                        <button type="button" onClick={() => retry()} className="mt-1 cursor-pointer font-semibold underline">
+                            Try again
+                        </button>
+                    </div>
+                ) : !data ? (
+                    <Skeleton className="h-52 w-full rounded-xl" />
+                ) : data.nxtPlan ? (
+                    <SidebarPremiumCard
+                        nextPlan={data.nxtPlanName ?? undefined}
+                        currentCredits={data.credits.total ?? 0}
+                        nextCredits={data.nxtPlanPrice ?? 0}
+                        features={data.nxtPlanFeatures ?? undefined}
+                        nextPlanCode={data.nxtPlanCode ?? undefined}
+                    />
+                ) : null}
 
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton
-                            onClick={handleLogout}
+                            onClick={() => setLogoutOpen(true)}
                             className="h-10 gap-3 rounded-lg px-3 text-neutral-700 hover:!bg-neutral-100 hover:text-neutral-900 cursor-pointer"
                         >
                             <i className="ri-shut-down-line"></i>
                             <span className="text-sm">Log out</span>
                         </SidebarMenuButton>
+
+                        <LogoutDialog
+                            open={logoutOpen}
+                            onOpenChange={setLogoutOpen}
+                            onConfirm={handleLogout}
+                        />
                     </SidebarMenuItem>
                 </SidebarMenu>
             </SidebarFooter>

@@ -7,6 +7,7 @@ import { SiRazorpay, SiStripe } from "react-icons/si";
 import { ArrowLeft, Check, Loader2 } from "lucide-react";
 import { usePlans, type Plan } from "../../hooks/usePlans";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../ui/card";
+import { queryClient } from "../../lib/queryClient";
 
 const SALES_EMAIL = import.meta.env.VITE_SALES_EMAIL;
 type Provider = "stripe" | "razorpay";
@@ -78,6 +79,7 @@ export function TopUpDialog({ className, currentPlanCode, label = "Top up" }: { 
                     try {
                         setLoading(provider)
                         await api.post("/v1/payments/razorpay/verify", response);
+                        await queryClient.invalidateQueries({ queryKey: ["subscription"] })
                         window.location.reload();
                     } catch {
                         showError("Payment received, but we couldn't verify it. Please contact support.");

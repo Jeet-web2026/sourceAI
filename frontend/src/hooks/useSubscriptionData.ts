@@ -1,4 +1,4 @@
-import * as React from "react"
+import { useQuery } from "@tanstack/react-query"
 import { isCurrencyCode, type CurrencyCode, type PlanId } from "../lib/pricing"
 import { api } from "../services/api"
 import type { Invoice, SubscriptionData } from "../components/base/dashboard/subscription"
@@ -14,6 +14,10 @@ type PlanDto = {
     creditsUsed: number
     creditsResetAt: string | null
     nxtPlan: string | null
+    nxtPlanPrice: number | null
+    nxtPlanName: string | null
+    nxtPlanFeatures: string[] | null
+    nxtPlanCode: string | null
 }
 
 type TransactionDto = {
@@ -66,49 +70,41 @@ const toInvoice = (t: TransactionDto): Invoice => ({
     credits: t.creditsAdded || undefined,
 })
 
-export function useSubscriptionData() {
-    const [data, setData] = React.useState<SubscriptionData | null>(null)
-    const [error, setError] = React.useState("")
-    const [attempt, setAttempt] = React.useState(0)
+async function fetchSubscriptionData(): Promise<SubscriptionData> {
+    const [plan, transactions] = await Promise.all([fetchPlan(), fetchTransactions()])
 
-    React.useEffect(() => {
-        let ignore = false
+    const currency = toCurrency(plan?.currency ?? null)
+    const subscribed = hasAccess(plan)
 
-        async function load() {
-            try {
-                const [plan, transactions] = await Promise.all([fetchPlan(), fetchTransactions()])
-                if (ignore) return
-
-                const currency = toCurrency(plan?.currency ?? null)
-                const subscribed = hasAccess(plan)
-                setData({
-                    subscribed,
-                    plan: (subscribed ? plan?.planName.toLowerCase() : "free") as PlanId,
-                    status: plan?.status ?? "expired",
-                    renewsOn: plan?.renewsAt ?? "",
-                    currency,
-                    amount: plan?.amount != null ? toMajor(plan.amount, currency) : null,
-                    credits: { used: plan?.creditsUsed ?? 0, total: plan?.creditsTotal ?? 0 },
-                    creditsResetAt: plan?.creditsResetAt ?? null,
-                    paymentMethod: null,
-                    invoices: transactions.map(toInvoice),
-                    nxtPlan: plan?.nxtPlan ?? null
-                })
-            } catch (e) {
-                if (!ignore) setError(e instanceof Error ? e.message : "Failed to load subscription.")
-            }
-        }
-
-        void load()
-        return () => {
-            ignore = true
-        }
-    }, [attempt])
-
-    const retry = () => {
-        setError("")
-        setAttempt((n) => n + 1)
+    return {
+        subscribed,
+        plan: (subscribed ? plan?.planName.toLowerCase() : "free") as PlanId,
+        status: plan?.status ?? "expired",
+        renewsOn: plan?.renewsAt ?? "",
+        currency,
+        amount: plan?.amount != null ? toMajor(plan.amount, currency) : null,
+        credits: { used: plan?.creditsUsed ?? 0, total: plan?.creditsTotal ?? 0 },
+        creditsResetAt: plan?.creditsResetAt ?? null,
+        paymentMethod: null,
+        invoices: transactions.map(toInvoice),
+        nxtPlan: plan?.nxtPlan ?? null,
+        nxtPlanPrice: plan?.nxtPlanPrice ?? 0,
+        nxtPlanName: plan?.nxtPlanName ?? null,
+        nxtPlanFeatures: plan?.nxtPlanFeatures ?? null,
+        nxtPlanCode: plan?.nxtPlanCode ?? null,
     }
+}
 
-    return { data, error, retry }
+export function useSubscriptionData() {
+    const { data, error, refetch } = useQuery({
+        queryKey: ["subscription"],
+        queryFn: fetchSubscriptionData,
+        staleTime: 5 * 60 * 1000,
+    })
+
+    return {
+        data: data ?? null,
+        error: !data && error ? error.message : "",
+        retry: () => void refetch(),
+    }
 }
