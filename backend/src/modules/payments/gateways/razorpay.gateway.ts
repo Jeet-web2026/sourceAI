@@ -29,6 +29,7 @@ import {
 import { VerifyPaymentDto } from '../dtos/verify-payment.dto';
 import { PaymentStatusEvent } from '../../../common/events/payment-status.event';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { runInBackground } from '../../../common/utils/run-in-background';
 
 @Injectable()
 export class RazorpayGateway implements PaymentGateway {
@@ -153,14 +154,11 @@ export class RazorpayGateway implements PaymentGateway {
     });
 
     if (paid) {
-      this.eventService.emit(
-        PaymentStatusEvent.NAME,
-        new PaymentStatusEvent(
-          paid.transactionId,
-          TransactionStatus.PAID,
-          dto.razorpay_payment_id,
-          paid.periodEnd,
-        ),
+      this.sendPaymentEmail(
+        paid.transactionId,
+        TransactionStatus.PAID,
+        dto.razorpay_payment_id,
+        paid.periodEnd,
       );
     }
 
@@ -173,5 +171,21 @@ export class RazorpayGateway implements PaymentGateway {
 
   handleWebhook(): Promise<void> {
     return Promise.reject(new NotImplementedException());
+  }
+
+  sendPaymentEmail(
+    transactionId: string,
+    status: TransactionStatus,
+    paymentId?: string,
+    periodEnd?: Date,
+    reason?: string,
+  ) {
+    runInBackground(
+      this.eventService.emitAsync(
+        PaymentStatusEvent.NAME,
+        new PaymentStatusEvent(transactionId, status, paymentId, periodEnd, reason),
+      ),
+      'payment email',
+    );
   }
 }

@@ -11,7 +11,6 @@ import { TransactionStatus, UserPaymentTransaction } from '../../user/model/user
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { PaymentStatusEvent } from '../../../common/events/payment-status.event';
 @Injectable()
 export class PaymentsService {
   constructor(
@@ -63,15 +62,12 @@ export class PaymentsService {
 
     const payment = await this.paymenttransactionRepository.findOneByOrFail(where);
 
-    this.eventService.emit(
-      PaymentStatusEvent.NAME,
-      new PaymentStatusEvent(
-        payment.id,
-        dto.status,
-        dto.paymentId,
-        undefined,
-        dto.reason,
-      ),
+    this.razorpay.sendPaymentEmail(
+      payment.id,
+      dto.status,
+      dto.paymentId,
+      undefined,
+      dto.reason,
     );
 
     return { updated: true };
