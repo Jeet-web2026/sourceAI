@@ -10,7 +10,6 @@ import { UpdatePaymentStatusDto } from '../dtos/update-payment-status.dto';
 import { TransactionStatus, UserPaymentTransaction } from '../../user/model/user-payment-transaction.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
-
 @Injectable()
 export class PaymentsService {
   constructor(
