@@ -57,11 +57,15 @@ export class RazorpayGateway implements PaymentGateway {
     }
 
     try {
-      const order = await this.razorpay.orders.create({
+      const orderRequest = {
         amount: plan.planPrice,
         currency: plan.currency,
+        checkout_config_id: this.config.getOrThrow<string>(
+          'RAZORPAY_CONFIGARATION_ID',
+        ),
         notes: { userId, planCode },
-      });
+      };
+      const order = await this.razorpay.orders.create(orderRequest);
 
       await this.dataSource.getRepository(UserPaymentTransaction).save({
         userId,
