@@ -17,6 +17,10 @@ setAuthFailureHandler(() => {
   void persister.removeClient();
 });
 
+if (new URLSearchParams(window.location.search).has('payment')) {
+  window.localStorage.removeItem('REACT_QUERY_OFFLINE_CACHE');
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Provider store={store}>

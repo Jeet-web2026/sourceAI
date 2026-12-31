@@ -8,6 +8,7 @@ import { ArrowLeft, Check, Loader2 } from "lucide-react";
 import { usePlans, type Plan } from "../../hooks/usePlans";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../ui/card";
 import { queryClient } from "../../lib/queryClient";
+import { toast } from "sonner";
 
 const SALES_EMAIL = import.meta.env.VITE_SALES_EMAIL;
 type Provider = "stripe" | "razorpay";
@@ -50,6 +51,7 @@ export function TopUpDialog({ className, currentPlanCode, label = "Top up" }: { 
         if (!selected) return;
         setLoading(provider);
         setError("");
+
         try {
             const res = await api.post("/v1/payments/checkout", { provider, planCode: selected.code });
             const data = res.data.data ?? res.data;
@@ -60,10 +62,14 @@ export function TopUpDialog({ className, currentPlanCode, label = "Top up" }: { 
             }
 
             if (!(await loadRazorpay())) throw new Error("Could not load Razorpay");
+
             const showError = (message: string) => {
                 setOpen(true);
                 setError(message);
             };
+
+            const refreshSubscription = () =>
+                queryClient.invalidateQueries({ queryKey: ["subscription"] });
 
             const updateStatus = (status: "failed" | "cancelled", extra?: { paymentId?: string; reason?: string }) =>
                 api.patch("/v1/payments/razorpay/status", { orderId: data.orderId, status, ...extra })
@@ -76,23 +82,24 @@ export function TopUpDialog({ className, currentPlanCode, label = "Top up" }: { 
                 currency: data.currency,
                 name: "SourceSense.ai",
                 handler: async (response: Record<string, string>) => {
+                    setLoading(provider);
                     try {
-                        setLoading(provider)
                         await api.post("/v1/payments/razorpay/verify", response);
-                        await queryClient.invalidateQueries({ queryKey: ["subscription"] })
-                        window.location.reload();
+                        await refreshSubscription();
+                        handleOpenChange(false);
+                        toast.success("Payment successful");
                     } catch {
                         showError("Payment received, but we couldn't verify it. Please contact support.");
                     } finally {
-                        setLoading(null)
+                        setLoading(null);
                     }
                 },
                 modal: {
                     ondismiss: async () => {
-                        void updateStatus("cancelled");
                         setTimeout(() => setOpen(false));
-                        await queryClient.invalidateQueries({ queryKey: ["subscription"] })
                         setError((previous) => previous || "Payment cancelled.");
+                        await updateStatus("cancelled");
+                        await refreshSubscription();
                     },
                 },
             });
@@ -115,8 +122,8 @@ export function TopUpDialog({ className, currentPlanCode, label = "Top up" }: { 
 
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogTrigger>
-                <div className={cn(className, "h-11 rounded-lg px-5 flex justify-center items-center cursor-pointer")}>{label}</div>
+            <DialogTrigger className={cn(className, "flex h-11 cursor-pointer items-center justify-center rounded-lg px-5")}>
+                {label}
             </DialogTrigger>
             <DialogContent
                 className={cn(
@@ -130,7 +137,7 @@ export function TopUpDialog({ className, currentPlanCode, label = "Top up" }: { 
 
                 {!selected ? (
                     <>
-                        {isPending && <Loader2 className="mx-auto animate-spin size-6" />}
+                        {isPending && <Loader2 className="mx-auto size-6 animate-spin" />}
                         {isError && (
                             <Button variant="outline" onClick={() => refetch()}>
                                 Couldn't load plans. Try again
@@ -140,11 +147,12 @@ export function TopUpDialog({ className, currentPlanCode, label = "Top up" }: { 
                             {[...(plans ?? [])]
                                 .sort((a, b) => a.sortOrder - b.sortOrder)
                                 .map((plan) => {
-                                    const isCurrent = plan.code === currentPlanCode || plan.planPrice === 0;
-                                    const notPayable = !plan.planPrice;
+                                    const isCurrent = plan.code === currentPlanCode;
+                                    const isFree = plan.planPrice === 0;
+                                    const isDisabled = isCurrent || isFree;
 
                                     return (
-                                        <Card key={plan.id} className={cn("h-full", isCurrent && "bg-neutral-50 opacity-60")}>
+                                        <Card key={plan.id} className={cn("h-full", isDisabled && "bg-neutral-50 opacity-60")}>
                                             <CardHeader>
                                                 <CardTitle>{plan.planName}</CardTitle>
                                                 <CardDescription>{plan.description}</CardDescription>
@@ -175,16 +183,16 @@ export function TopUpDialog({ className, currentPlanCode, label = "Top up" }: { 
                                                 ) : (
                                                     <button
                                                         type="button"
-                                                        disabled={isCurrent || notPayable}
+                                                        disabled={isDisabled}
                                                         onClick={() => setSelected(plan)}
                                                         className={cn(
                                                             "flex h-11 w-full items-center justify-center rounded-lg text-sm font-semibold",
-                                                            isCurrent || notPayable
+                                                            isDisabled
                                                                 ? "cursor-not-allowed bg-neutral-100 text-neutral-400"
                                                                 : "cursor-pointer bg-yellow-400 text-neutral-950 hover:bg-yellow-300",
                                                         )}
                                                     >
-                                                        {isCurrent ? plan.planPrice === 0 ? "Free" : "Choose plan" : "Current plan"}
+                                                        {isCurrent ? "Current plan" : isFree ? "Free" : "Choose plan"}
                                                     </button>
                                                 )}
                                             </CardFooter>
@@ -196,22 +204,30 @@ export function TopUpDialog({ className, currentPlanCode, label = "Top up" }: { 
                 ) : (
                     <>
                         <Button variant="outline" className="h-12 justify-start gap-3 px-4" disabled={!!loading} onClick={() => pay("razorpay")}>
-                            {loading === "razorpay" ? <>
-                                <Loader2 className="animate-spin size-5" />
-                                Initializing...
-                            </> : <>
-                                <SiRazorpay aria-hidden className="size-5 text-[#3395FF]" />
-                                Razorpay (UPI, Cards)
-                            </>}
+                            {loading === "razorpay" ? (
+                                <>
+                                    <Loader2 className="size-5 animate-spin" />
+                                    Initializing...
+                                </>
+                            ) : (
+                                <>
+                                    <SiRazorpay aria-hidden className="size-5 text-[#3395FF]" />
+                                    Razorpay (UPI, Cards)
+                                </>
+                            )}
                         </Button>
                         <Button variant="outline" className="h-12 justify-start gap-3 px-4" disabled={!!loading} onClick={() => pay("stripe")}>
-                            {loading === "stripe" ? <>
-                                <Loader2 className="animate-spin size-5" />
-                                Initializing...
-                            </> : <>
-                                <SiStripe aria-hidden className="size-5 text-[#635BFF]" />
-                                Stripe (Cards)
-                            </>}
+                            {loading === "stripe" ? (
+                                <>
+                                    <Loader2 className="size-5 animate-spin" />
+                                    Initializing...
+                                </>
+                            ) : (
+                                <>
+                                    <SiStripe aria-hidden className="size-5 text-[#635BFF]" />
+                                    Stripe (Cards)
+                                </>
+                            )}
                         </Button>
                         <Button
                             variant="ghost"
