@@ -11,7 +11,6 @@ import { TransactionStatus, UserPaymentTransaction } from '../../user/model/user
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { PaymentStatusEvent } from '../../../common/events/payment-status.event';
 @Injectable()
 export class PaymentsService {
   constructor(
