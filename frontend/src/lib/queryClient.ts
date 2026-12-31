@@ -8,3 +8,8 @@ export const queryClient = new QueryClient({
 export const persister = createAsyncStoragePersister({
     storage: window.localStorage,
 });
+
+export async function resetQueryCache() {
+    queryClient.clear();
+    await persister.removeClient();
+}

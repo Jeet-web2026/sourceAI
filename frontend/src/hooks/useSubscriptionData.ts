@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { isCurrencyCode, type CurrencyCode, type PlanId } from "../lib/pricing"
 import { api } from "../services/api"
 import type { Invoice, SubscriptionData } from "../components/base/dashboard/subscription"
+import { useCurrentUser } from "./useCurrentUser"
 
 type PlanDto = {
     planName: string
@@ -96,15 +97,18 @@ async function fetchSubscriptionData(): Promise<SubscriptionData> {
 }
 
 export function useSubscriptionData() {
+    const { data: user } = useCurrentUser();
+
     const { data, error, refetch } = useQuery({
-        queryKey: ["subscription"],
+        queryKey: ["subscription", user?.id],
         queryFn: fetchSubscriptionData,
+        enabled: !!user?.id,
         staleTime: 5 * 60 * 1000,
-    })
+    });
 
     return {
         data: data ?? null,
         error: !data && error ? error.message : "",
         retry: () => void refetch(),
-    }
+    };
 }
